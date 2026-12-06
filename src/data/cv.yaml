@@ -90,10 +90,10 @@ experience:
     title: { en: Software Engineering Intern, tr: Yazılım Mühendisliği Stajyeri }
     bullets:
       en:
-        - Designed and implemented image processing applications and user interfaces with OpenCV.
+        - Developed a touch-free screen control application with OpenCV that detects hand gestures from a camera feed, replacing keyboard input.
         - Worked with a team of software engineers on software tailored to specific customer segments.
       tr:
-        - OpenCV ile görüntü işleme uygulamaları ve kullanıcı arayüzleri tasarlayıp geliştirdi.
+        - OpenCV ile kamera görüntüsünden el hareketlerini algılayarak klavye kullanmadan ekran kontrolü sağlayan bir görüntü işleme uygulaması geliştirdi.
         - Belirli müşteri segmentlerine yönelik yazılımlar üzerinde yazılım mühendisleri ekibiyle çalıştı.
   - company: ASELSAN
     location: Ankara
@@ -101,11 +101,11 @@ experience:
     title: { en: Software Engineering Intern, tr: Yazılım Mühendisliği Stajyeri }
     bullets:
       en:
-        - Wrote scripts for debugging and automation.
-        - Built a Java Swing user interface for an algorithm testing program.
+        - Developed a Java Swing tool that visualizes an antenna-array signal detection algorithm to support its debugging.
+        - Automated the algorithm's debugging and testing workflows with scripts.
       tr:
-        - Hata ayıklama ve otomasyon için betikler yazdı.
-        - Bir algoritma test programı için Java Swing ile kullanıcı arayüzü geliştirdi.
+        - Anten dizisiyle sinyal tespiti yapan bir algoritmayı görselleştiren, hata ayıklamaya yönelik bir Java Swing aracı geliştirdi.
+        - Algoritmanın hata ayıklama ve test süreçlerini betiklerle otomatikleştirdi.
 
 skills:
   - group: { en: Programming, tr: Programlama }
