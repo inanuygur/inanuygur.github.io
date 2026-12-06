@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { t, localizePath, type Locale } from '../i18n/ui';
+
+const locale = (Astro.currentLocale ?? 'en') as Locale;
+const feedUrl = new URL(localizePath(locale, '/rss.xml'), Astro.site).href;
+---
+
+<BaseLayout title={t(locale, 'subscribe.title')} description={t(locale, 'subscribe.intro')}>
+  <h1>{t(locale, 'subscribe.title')}</h1>
+  <p class="lead">{t(locale, 'subscribe.intro')}</p>
+  <p>{t(locale, 'subscribe.how')}</p>
+  <p><code class="feed-url">{feedUrl}</code></p>
+  <p><a href={localizePath(locale, '/blog/')}>{t(locale, 'blog.back')}</a></p>
+</BaseLayout>

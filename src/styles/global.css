@@ -192,3 +192,12 @@ a:hover { text-decoration-thickness: 2px; }
 @media (prefers-reduced-motion: no-preference) {
   .pill, .button, a { transition: border-color 0.15s, filter 0.15s, color 0.15s; }
 }
+
+.feed-url {
+  display: inline-block;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  word-break: break-all;
+  user-select: all;
+}
