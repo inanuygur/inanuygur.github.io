@@ -128,7 +128,7 @@ a:hover { text-decoration-thickness: 2px; }
   height: 160px;
   border-radius: 50%;
   object-fit: cover;
-  object-position: 50% 70%;
+  object-position: 50% 50%;
   border: 1px solid var(--border);
 }
 .profile-body { min-width: 0; }
