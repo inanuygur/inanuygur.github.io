@@ -1,0 +1,23 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { t, type Locale } from '../i18n/ui';
+
+interface Props { projects: CollectionEntry<'projects'>[]; locale: Locale }
+const { projects, locale } = Astro.props;
+---
+
+<ul class="card-list">
+  {projects.map((p) => (
+    <li class="card">
+      <h3>{p.data.title} <span class="muted">({p.data.year})</span></h3>
+      <p>{p.data.summary}</p>
+      {p.data.tags.length > 0 && (
+        <ul class="tags">{p.data.tags.map((tag) => <li>{tag}</li>)}</ul>
+      )}
+      <p class="card-links">
+        {p.data.repo && <a href={p.data.repo} rel="noopener">{t(locale, 'projects.repo')}</a>}
+        {p.data.demo && <a href={p.data.demo} rel="noopener">{t(locale, 'projects.demo')}</a>}
+      </p>
+    </li>
+  ))}
+</ul>

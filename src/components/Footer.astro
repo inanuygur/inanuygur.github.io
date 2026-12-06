@@ -1,0 +1,19 @@
+---
+import { t, type Locale } from '../i18n/ui';
+import { loadCV } from '../lib/cv';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const { contact, name } = loadCV();
+---
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <ul class="link-list">
+      <li><a href={`mailto:${contact.email}`}>{t(locale, 'contact.email')}</a></li>
+      <li><a href={contact.linkedin} rel="me noopener">{t(locale, 'contact.linkedin')}</a></li>
+      <li><a href={contact.github} rel="me noopener">{t(locale, 'contact.github')}</a></li>
+    </ul>
+    <p>&copy; {new Date().getFullYear()} {name}. {t(locale, 'footer.rights')}</p>
+  </div>
+</footer>

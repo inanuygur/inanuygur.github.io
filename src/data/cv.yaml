@@ -1,0 +1,126 @@
+name: Bahrem İnan Uygur
+photo: files/bne.jpeg
+
+contact:
+  email: b.inanuygur15@gmail.com
+  linkedin: https://www.linkedin.com/in/inanuygur/
+  github: https://github.com/inanuygur
+
+summary:
+  en: >-
+    Avionics software engineer with 5+ years of embedded C++ development for safety-critical,
+    real-time systems at ASELSAN, and M.Sc. student in Computer Engineering at Istanbul Technical
+    University, researching learning-based sensor fusion for GNSS/INS navigation.
+  tr: >-
+    ASELSAN'da emniyet-kritik, gerçek zamanlı sistemler için 5 yılı aşkın gömülü C++ deneyimine
+    sahip aviyonik yazılım mühendisi; İstanbul Teknik Üniversitesi Bilgisayar Mühendisliği yüksek
+    lisans öğrencisi. GNSS/INS navigasyonunda öğrenme tabanlı sensör füzyonu üzerine çalışıyor.
+
+education:
+  - school: Istanbul Technical University
+    location: Istanbul
+    start: 2025
+    end: { en: "Expected Jun 2027", tr: "Beklenen Haziran 2027" }
+    degree:
+      en: M.Sc. in Computer Engineering (Thesis)
+      tr: Bilgisayar Mühendisliği Yüksek Lisans (Tezli)
+    details:
+      en:
+        - "Thesis: Learned Noise Modeling in a Tightly Coupled GNSS/INS EKF under GNSS Outages"
+        - "Advisor: Prof. Dr. Mehmet Keskinöz"
+        - "GPA: 3.50 / 4.00"
+      tr:
+        - "Tez: Learned Noise Modeling in a Tightly Coupled GNSS/INS EKF under GNSS Outages"
+        - "Danışman: Prof. Dr. Mehmet Keskinöz"
+        - "Not ortalaması: 3.50 / 4.00"
+    coursework:
+      - Machine Learning
+      - Deep Learning
+      - Computer Vision
+      - Artificial Intelligence
+      - Pattern Recognition and Analysis
+      - Probability Theory and Stochastic Processes
+      - Modeling and Performance Analysis of Networks
+      - Graph Theory (ongoing)
+  - school: Istanbul Technical University
+    location: Istanbul
+    start: 2018
+    end: 2021
+    degree:
+      en: B.Sc. in Electronics and Communication Engineering
+      tr: Elektronik ve Haberleşme Mühendisliği Lisans
+    details:
+      en: ["Graduation project: voice command detection with a deep neural network"]
+      tr: ["Bitirme projesi: derin sinir ağı ile sesli komut tespiti"]
+  - school: Istanbul University
+    location: Istanbul
+    start: 2015
+    end: 2018
+    degree:
+      en: Electrical and Electronics Engineering
+      tr: Elektrik-Elektronik Mühendisliği
+    details:
+      en: ["Transferred to Istanbul Technical University"]
+      tr: ["İstanbul Teknik Üniversitesi'ne yatay geçiş"]
+
+experience:
+  - company: ASELSAN
+    location: Ankara
+    start: { en: Aug 2021, tr: Ağustos 2021 }
+    end: { en: Present, tr: Halen }
+    title: { en: Avionics Software Engineer, tr: Aviyonik Yazılım Mühendisi }
+    bullets:
+      en:
+        - Design and develop embedded C++ software for avionics real-time systems.
+        - Develop safety-critical software following DO-178C processes and support certification activities.
+        - Work with system development and test teams to deliver robust, scalable and performant solutions.
+        - Evaluate and improve software-hardware interfaces together with hardware engineers.
+        - Represent the software applications engineering team in large-scale development projects.
+        - Mentor junior engineers and interns and provide technical guidance within the team.
+      tr:
+        - Aviyonik gerçek zamanlı sistemler için gömülü C++ yazılım tasarımı ve geliştirme.
+        - DO-178C süreçlerine uygun emniyet-kritik yazılım geliştirme ve sertifikasyon faaliyetlerine destek.
+        - Sistem geliştirme ve test ekipleriyle birlikte sağlam, ölçeklenebilir ve performanslı çözümler.
+        - Donanım mühendisleriyle yazılım-donanım arayüzlerinin değerlendirilmesi ve iyileştirilmesi.
+        - Büyük ölçekli geliştirme projelerinde yazılım uygulama mühendisliği ekibini temsil.
+        - Yeni mühendis ve stajyerlere mentorluk, ekip içinde teknik yönlendirme.
+  - company: HAVELSAN
+    location: Istanbul
+    start: { en: Sep 2020, tr: Eylül 2020 }
+    title: { en: Software Engineering Intern, tr: Yazılım Mühendisliği Stajyeri }
+    bullets:
+      en:
+        - Designed and implemented image processing applications and user interfaces with OpenCV.
+        - Worked with a team of software engineers on software tailored to specific customer segments.
+      tr:
+        - OpenCV ile görüntü işleme uygulamaları ve kullanıcı arayüzleri tasarlayıp geliştirdi.
+        - Belirli müşteri segmentlerine yönelik yazılımlar üzerinde yazılım mühendisleri ekibiyle çalıştı.
+  - company: ASELSAN
+    location: Ankara
+    start: { en: Jul 2019, tr: Temmuz 2019 }
+    title: { en: Software Engineering Intern, tr: Yazılım Mühendisliği Stajyeri }
+    bullets:
+      en:
+        - Wrote scripts for debugging and automation.
+        - Built a Java Swing user interface for an algorithm testing program.
+      tr:
+        - Hata ayıklama ve otomasyon için betikler yazdı.
+        - Bir algoritma test programı için Java Swing ile kullanıcı arayüzü geliştirdi.
+
+skills:
+  - group: { en: Programming, tr: Programlama }
+    items: [C++, C, Python, MATLAB]
+  - group: { en: Embedded & Avionics, tr: Gömülü & Aviyonik }
+    items: [RTOS, DO-178C, Real-time systems]
+  - group: { en: Machine Learning, tr: Makine Öğrenmesi }
+    items: [PyTorch, Computer Vision (OpenCV), LLM-based automation]
+  - group: { en: Estimation, tr: Kestirim }
+    items: [Kalman filtering (EKF), GNSS/INS sensor fusion]
+  - group: { en: Tools & Process, tr: Araçlar & Süreç }
+    items: [Git, JIRA, IBM DOORS, Visual Studio, Agile, Software documentation]
+
+languages:
+  - { name: { en: Turkish, tr: Türkçe }, level: { en: Native, tr: Anadil } }
+  - { name: { en: English, tr: İngilizce }, level: C1 }
+
+certifications: []

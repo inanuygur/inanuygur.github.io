@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostList from '../components/PostList.astro';
+import { t, type Locale } from '../i18n/ui';
+import { getPosts } from '../lib/content';
+
+const locale = (Astro.currentLocale ?? 'en') as Locale;
+const posts = await getPosts(locale);
+---
+
+<BaseLayout title={t(locale, 'blog.title')} description={t(locale, 'blog.intro')}>
+  <h1>{t(locale, 'blog.title')}</h1>
+  <p class="lead">{t(locale, 'blog.intro')}</p>
+  {posts.length > 0 ? <PostList posts={posts} locale={locale} /> : <p class="muted">{t(locale, 'blog.empty')}</p>}
+  {locale === 'en' && <p><a href="/rss.xml">{t(locale, 'blog.rss')}</a></p>}
+</BaseLayout>

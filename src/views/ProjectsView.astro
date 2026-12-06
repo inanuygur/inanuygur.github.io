@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProjectList from '../components/ProjectList.astro';
+import { t, type Locale } from '../i18n/ui';
+import { getProjects } from '../lib/content';
+
+const locale = (Astro.currentLocale ?? 'en') as Locale;
+const projects = await getProjects(locale);
+---
+
+<BaseLayout title={t(locale, 'projects.title')} description={t(locale, 'projects.intro')}>
+  <h1>{t(locale, 'projects.title')}</h1>
+  <p class="lead">{t(locale, 'projects.intro')}</p>
+  {projects.length > 0 ? <ProjectList projects={projects} locale={locale} /> : <p class="muted">{t(locale, 'projects.empty')}</p>}
+</BaseLayout>

@@ -1,0 +1,14 @@
+---
+import { t, type Locale } from '../i18n/ui';
+import { loadCV } from '../lib/cv';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const { contact } = loadCV();
+---
+
+<ul class="link-list">
+  <li><a href={`mailto:${contact.email}`}>{contact.email}</a></li>
+  <li><a href={contact.linkedin} rel="me noopener">{t(locale, 'contact.linkedin')}</a></li>
+  <li><a href={contact.github} rel="me noopener">{t(locale, 'contact.github')}</a></li>
+</ul>

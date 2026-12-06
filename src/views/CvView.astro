@@ -1,0 +1,71 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContactLinks from '../components/ContactLinks.astro';
+import { t, type Locale } from '../i18n/ui';
+import { loadCV, pick } from '../lib/cv';
+
+const locale = (Astro.currentLocale ?? 'en') as Locale;
+const cv = loadCV();
+---
+
+<BaseLayout title={t(locale, 'cv.title')} description={pick(cv.summary, locale)}>
+  <h1>{cv.name}</h1>
+  <p class="lead">{pick(cv.summary, locale)}</p>
+  <ContactLinks locale={locale} />
+
+  <section>
+    <h2>{t(locale, 'cv.experience')}</h2>
+    {cv.experience.map((job) => (
+      <article class="entry">
+        <h3>{pick(job.title, locale)}, {job.company}</h3>
+        <p class="muted">
+          {pick(job.start, locale)}{job.end ? ` – ${pick(job.end, locale)}` : ''} &middot; {job.location}
+        </p>
+        <ul>{pick(job.bullets, locale).map((b) => <li>{b}</li>)}</ul>
+      </article>
+    ))}
+  </section>
+
+  <section>
+    <h2>{t(locale, 'cv.education')}</h2>
+    {cv.education.map((ed) => (
+      <article class="entry">
+        <h3>{pick(ed.degree, locale)}, {ed.school}</h3>
+        <p class="muted">{ed.start} &ndash; {pick(ed.end, locale)} &middot; {ed.location}</p>
+        {ed.details && <ul>{pick(ed.details, locale).map((d) => <li>{d}</li>)}</ul>}
+        {ed.coursework && ed.coursework.length > 0 && (
+          <>
+            <h4>{t(locale, 'cv.coursework')}</h4>
+            <ul class="tags">{ed.coursework.map((c) => <li>{c}</li>)}</ul>
+          </>
+        )}
+      </article>
+    ))}
+  </section>
+
+  <section>
+    <h2>{t(locale, 'cv.skills')}</h2>
+    <dl class="skills">
+      {cv.skills.map((s) => (
+        <>
+          <dt>{pick(s.group, locale)}</dt>
+          <dd>{s.items.join(', ')}</dd>
+        </>
+      ))}
+    </dl>
+  </section>
+
+  <section>
+    <h2>{t(locale, 'cv.languages')}</h2>
+    <ul>
+      {cv.languages.map((l) => <li>{pick(l.name, locale)}: {pick(l.level, locale)}</li>)}
+    </ul>
+  </section>
+
+  {cv.certifications.length > 0 && (
+    <section>
+      <h2>{t(locale, 'cv.certifications')}</h2>
+      <ul>{cv.certifications.map((c) => <li>{typeof c === 'string' ? c : JSON.stringify(c)}</li>)}</ul>
+    </section>
+  )}
+</BaseLayout>

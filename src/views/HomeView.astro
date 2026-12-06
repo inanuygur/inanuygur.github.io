@@ -1,0 +1,45 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContactLinks from '../components/ContactLinks.astro';
+import ProjectList from '../components/ProjectList.astro';
+import PostList from '../components/PostList.astro';
+import avatar from '../assets/avatar.jpeg';
+import { t, localizePath, type Locale } from '../i18n/ui';
+import { loadCV, pick } from '../lib/cv';
+import { getPosts, getProjects } from '../lib/content';
+
+const locale = (Astro.currentLocale ?? 'en') as Locale;
+const cv = loadCV();
+const featured = (await getProjects(locale)).filter((p) => p.data.featured);
+const recent = (await getPosts(locale)).slice(0, 3);
+---
+
+<BaseLayout>
+  <section class="profile-card">
+    <Image
+      class="avatar"
+      src={avatar}
+      alt={cv.name}
+      width={320}
+      densities={[1, 2]}
+      loading="eager"
+    />
+    <div class="profile-body">
+      <h1>{cv.name}</h1>
+      <p>{pick(cv.summary, locale)}</p>
+      <ContactLinks locale={locale} />
+      <p><a class="button" href={localizePath(locale, '/cv')}>{t(locale, 'home.viewCv')}</a></p>
+    </div>
+  </section>
+
+  <section>
+    <h2>{t(locale, 'home.featured')}</h2>
+    {featured.length > 0 ? <ProjectList projects={featured} locale={locale} /> : <p class="muted">{t(locale, 'home.comingSoon')}</p>}
+  </section>
+
+  <section>
+    <h2>{t(locale, 'home.recent')}</h2>
+    {recent.length > 0 ? <PostList posts={recent} locale={locale} /> : <p class="muted">{t(locale, 'home.comingSoon')}</p>}
+  </section>
+</BaseLayout>
