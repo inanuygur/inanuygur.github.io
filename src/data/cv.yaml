@@ -28,20 +28,9 @@ education:
       en:
         - "Thesis: Learned Noise Modeling in a Tightly Coupled GNSS/INS EKF under GNSS Outages"
         - "Advisor: Prof. Dr. Mehmet Keskinöz"
-        - "GPA: 3.50 / 4.00"
       tr:
         - "Tez: Learned Noise Modeling in a Tightly Coupled GNSS/INS EKF under GNSS Outages"
         - "Danışman: Prof. Dr. Mehmet Keskinöz"
-        - "Not ortalaması: 3.50 / 4.00"
-    coursework:
-      - Machine Learning
-      - Deep Learning
-      - Computer Vision
-      - Artificial Intelligence
-      - Pattern Recognition and Analysis
-      - Probability Theory and Stochastic Processes
-      - Modeling and Performance Analysis of Networks
-      - Graph Theory (ongoing)
   - school: { en: Istanbul Technical University, tr: İstanbul Teknik Üniversitesi }
     location: { en: Istanbul, tr: İstanbul }
     start: 2018
