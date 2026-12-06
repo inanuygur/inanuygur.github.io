@@ -27,7 +27,7 @@ export interface CV {
     title: Localized;
     bullets: Localized<string[]>;
   }[];
-  skills: { group: Localized; items: string[] }[];
+  skills: { group: Localized; items: Localized[] }[];
   languages: { name: Localized; level: Localized }[];
   certifications: unknown[];
 }

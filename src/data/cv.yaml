@@ -100,13 +100,13 @@ skills:
   - group: { en: Programming, tr: Programlama }
     items: [C++, C, Python, MATLAB]
   - group: { en: Embedded & Avionics, tr: Gömülü & Aviyonik }
-    items: [RTOS, DO-178C, Real-time systems]
+    items: [RTOS, DO-178C, { en: Real-time systems, tr: Gerçek zamanlı sistemler }]
   - group: { en: Machine Learning, tr: Makine Öğrenmesi }
-    items: [PyTorch, Computer Vision (OpenCV), LLM-based automation]
+    items: [PyTorch, { en: Computer vision (OpenCV), tr: Bilgisayarlı görü (OpenCV) }, { en: LLM-based automation, tr: LLM tabanlı otomasyon }]
   - group: { en: Estimation, tr: Kestirim }
-    items: [Kalman filtering (EKF), GNSS/INS sensor fusion]
+    items: [{ en: Kalman filtering (EKF), tr: Kalman filtresi (EKF) }, { en: GNSS/INS sensor fusion, tr: GNSS/INS sensör füzyonu }]
   - group: { en: Tools & Process, tr: Araçlar & Süreç }
-    items: [Git, JIRA, IBM DOORS, Visual Studio, Agile, Software documentation]
+    items: [Git, JIRA, IBM DOORS, Visual Studio, Agile, { en: Software documentation, tr: Yazılım dokümantasyonu }]
 
 languages:
   - { name: { en: Turkish, tr: Türkçe }, level: { en: Native, tr: Anadil } }

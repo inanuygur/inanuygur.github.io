@@ -13,6 +13,7 @@ const cv = loadCV();
   <h1>{cv.name}</h1>
   <p class="lead">{pick(cv.summary, locale)}</p>
   <ContactLinks locale={locale} />
+  <p><a class="button" href={`/bahrem-inan-uygur-cv-${locale}.pdf`} download>{t(locale, 'cv.pdf')}</a></p>
 
   <section class="timeline">
     <h2 class="section-label">{t(locale, 'cv.experience')}</h2>
@@ -50,7 +51,7 @@ const cv = loadCV();
       {cv.skills.map((s) => (
         <>
           <dt>{pick(s.group, locale)}</dt>
-          <dd><ul class="tags">{s.items.map((i) => <li>{i}</li>)}</ul></dd>
+          <dd><ul class="tags">{s.items.map((i) => <li>{pick(i, locale)}</li>)}</ul></dd>
         </>
       ))}
     </dl>
