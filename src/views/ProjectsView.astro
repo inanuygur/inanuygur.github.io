@@ -9,6 +9,7 @@ const projects = await getProjects(locale);
 ---
 
 <BaseLayout title={t(locale, 'projects.title')} description={t(locale, 'projects.intro')}>
+  <p class="eyebrow"><span class="prompt">&gt;</span> ls projects/</p>
   <h1>{t(locale, 'projects.title')}</h1>
   <p class="lead">{t(locale, 'projects.intro')}</p>
   {projects.length > 0 ? <ProjectList projects={projects} locale={locale} /> : <p class="muted">{t(locale, 'projects.empty')}</p>}

@@ -9,6 +9,7 @@ const posts = await getPosts(locale);
 ---
 
 <BaseLayout title={t(locale, 'blog.title')} description={t(locale, 'blog.intro')}>
+  <p class="eyebrow"><span class="prompt">&gt;</span> ls blog/</p>
   <h1>{t(locale, 'blog.title')}</h1>
   <p class="lead">{t(locale, 'blog.intro')}</p>
   {posts.length > 0 ? <PostList posts={posts} locale={locale} /> : <p class="muted">{t(locale, 'blog.empty')}</p>}

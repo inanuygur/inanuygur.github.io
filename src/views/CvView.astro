@@ -9,29 +9,30 @@ const cv = loadCV();
 ---
 
 <BaseLayout title={t(locale, 'cv.title')} description={pick(cv.summary, locale)}>
+  <p class="eyebrow"><span class="prompt">&gt;</span> cat cv.yaml</p>
   <h1>{cv.name}</h1>
   <p class="lead">{pick(cv.summary, locale)}</p>
   <ContactLinks locale={locale} />
 
-  <section>
-    <h2>{t(locale, 'cv.experience')}</h2>
+  <section class="timeline">
+    <h2 class="section-label">{t(locale, 'cv.experience')}</h2>
     {cv.experience.map((job) => (
       <article class="entry">
         <h3>{pick(job.title, locale)}, {job.company}</h3>
-        <p class="muted">
-          {pick(job.start, locale)}{job.end ? ` – ${pick(job.end, locale)}` : ''} &middot; {job.location}
+        <p class="entry-meta">
+          {pick(job.start, locale)}{job.end ? ` - ${pick(job.end, locale)}` : ''} / {pick(job.location, locale)}
         </p>
         <ul>{pick(job.bullets, locale).map((b) => <li>{b}</li>)}</ul>
       </article>
     ))}
   </section>
 
-  <section>
-    <h2>{t(locale, 'cv.education')}</h2>
+  <section class="timeline">
+    <h2 class="section-label">{t(locale, 'cv.education')}</h2>
     {cv.education.map((ed) => (
       <article class="entry">
-        <h3>{pick(ed.degree, locale)}, {ed.school}</h3>
-        <p class="muted">{ed.start} &ndash; {pick(ed.end, locale)} &middot; {ed.location}</p>
+        <h3>{pick(ed.degree, locale)}, {pick(ed.school, locale)}</h3>
+        <p class="entry-meta">{ed.start} - {pick(ed.end, locale)} / {pick(ed.location, locale)}</p>
         {ed.details && <ul>{pick(ed.details, locale).map((d) => <li>{d}</li>)}</ul>}
         {ed.coursework && ed.coursework.length > 0 && (
           <>
@@ -44,27 +45,27 @@ const cv = loadCV();
   </section>
 
   <section>
-    <h2>{t(locale, 'cv.skills')}</h2>
+    <h2 class="section-label">{t(locale, 'cv.skills')}</h2>
     <dl class="skills">
       {cv.skills.map((s) => (
         <>
           <dt>{pick(s.group, locale)}</dt>
-          <dd>{s.items.join(', ')}</dd>
+          <dd><ul class="tags">{s.items.map((i) => <li>{i}</li>)}</ul></dd>
         </>
       ))}
     </dl>
   </section>
 
   <section>
-    <h2>{t(locale, 'cv.languages')}</h2>
-    <ul>
+    <h2 class="section-label">{t(locale, 'cv.languages')}</h2>
+    <ul class="plain-list">
       {cv.languages.map((l) => <li>{pick(l.name, locale)}: {pick(l.level, locale)}</li>)}
     </ul>
   </section>
 
   {cv.certifications.length > 0 && (
     <section>
-      <h2>{t(locale, 'cv.certifications')}</h2>
+      <h2 class="section-label">{t(locale, 'cv.certifications')}</h2>
       <ul>{cv.certifications.map((c) => <li>{typeof c === 'string' ? c : JSON.stringify(c)}</li>)}</ul>
     </section>
   )}

@@ -17,8 +17,8 @@ summary:
     lisans öğrencisi. GNSS/INS navigasyonunda öğrenme tabanlı sensör füzyonu üzerine çalışıyor.
 
 education:
-  - school: Istanbul Technical University
-    location: Istanbul
+  - school: { en: Istanbul Technical University, tr: İstanbul Teknik Üniversitesi }
+    location: { en: Istanbul, tr: İstanbul }
     start: 2025
     end: { en: "Expected Jun 2027", tr: "Beklenen Haziran 2027" }
     degree:
@@ -42,8 +42,8 @@ education:
       - Probability Theory and Stochastic Processes
       - Modeling and Performance Analysis of Networks
       - Graph Theory (ongoing)
-  - school: Istanbul Technical University
-    location: Istanbul
+  - school: { en: Istanbul Technical University, tr: İstanbul Teknik Üniversitesi }
+    location: { en: Istanbul, tr: İstanbul }
     start: 2018
     end: 2021
     degree:
@@ -52,8 +52,8 @@ education:
     details:
       en: ["Graduation project: voice command detection with a deep neural network"]
       tr: ["Bitirme projesi: derin sinir ağı ile sesli komut tespiti"]
-  - school: Istanbul University
-    location: Istanbul
+  - school: { en: Istanbul University, tr: İstanbul Üniversitesi }
+    location: { en: Istanbul, tr: İstanbul }
     start: 2015
     end: 2018
     degree:
@@ -85,7 +85,7 @@ experience:
         - Büyük ölçekli geliştirme projelerinde yazılım uygulama mühendisliği ekibini temsil.
         - Yeni mühendis ve stajyerlere mentorluk, ekip içinde teknik yönlendirme.
   - company: HAVELSAN
-    location: Istanbul
+    location: { en: Istanbul, tr: İstanbul }
     start: { en: Sep 2020, tr: Eylül 2020 }
     title: { en: Software Engineering Intern, tr: Yazılım Mühendisliği Stajyeri }
     bullets:

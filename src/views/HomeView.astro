@@ -1,9 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import ContactLinks from '../components/ContactLinks.astro';
-import ProjectList from '../components/ProjectList.astro';
-import PostList from '../components/PostList.astro';
+import SignalChain from '../components/SignalChain.astro';
 import avatar from '../assets/avatar.jpeg';
 import { t, localizePath, type Locale } from '../i18n/ui';
 import { loadCV, pick } from '../lib/cv';
@@ -11,35 +9,112 @@ import { getPosts, getProjects } from '../lib/content';
 
 const locale = (Astro.currentLocale ?? 'en') as Locale;
 const cv = loadCV();
-const featured = (await getProjects(locale)).filter((p) => p.data.featured);
-const recent = (await getPosts(locale)).slice(0, 3);
+const job = cv.experience[0];
+const msc = cv.education[0];
+const thesisLine = pick(msc.details ?? [], locale).find((d) => /^(Thesis|Tez):/.test(d));
+const thesis = thesisLine?.replace(/^[^:]+:\s*/, '');
+const projects = await getProjects(locale);
+const posts = await getPosts(locale);
+
+const telemetry = [
+  { key: t(locale, 'tel.role'), value: pick(job.title, locale) },
+  { key: t(locale, 'tel.org'), value: `${job.company} / ${pick(job.start, locale)}` },
+  { key: t(locale, 'tel.study'), value: t(locale, 'tel.studyValue') },
+  { key: t(locale, 'tel.focus'), value: t(locale, 'tel.focusValue') },
+  { key: t(locale, 'tel.status'), value: t(locale, 'tel.statusValue'), live: true },
+];
+
+const stack = ['C++', 'Python', 'PyTorch', 'RTOS', 'DO-178C', 'EKF'];
+
+const startYear = (s: string) => s.match(/\d{4}/)?.[0] ?? s;
+const index = [
+  {
+    label: t(locale, 'idx.experience'),
+    title: `${pick(job.title, locale)}, ${job.company}`,
+    meta: `${startYear(pick(job.start, locale))} - ${t(locale, 'home.now')}`,
+    href: localizePath(locale, '/cv/'),
+  },
+  {
+    label: t(locale, 'idx.research'),
+    title: thesis ?? t(locale, 'research.intro'),
+    meta: `${msc.start} - ${String(pick(msc.end, locale)).match(/\d{4}/)?.[0] ?? ''}`,
+    href: localizePath(locale, '/research/'),
+  },
+  {
+    label: t(locale, 'idx.projects'),
+    title: projects[0]?.data.title ?? t(locale, 'projects.empty'),
+    empty: projects.length === 0,
+    meta: projects.length > 0 ? String(projects.length).padStart(2, '0') : '--',
+    href: localizePath(locale, '/projects/'),
+  },
+  {
+    label: t(locale, 'idx.writing'),
+    title: posts[0]?.data.title ?? t(locale, 'blog.empty'),
+    empty: posts.length === 0,
+    meta: posts.length > 0 ? String(posts.length).padStart(2, '0') : '--',
+    href: localizePath(locale, '/blog/'),
+  },
+];
 ---
 
-<BaseLayout>
-  <section class="profile-card">
-    <Image
-      class="avatar"
-      src={avatar}
-      alt={cv.name}
-      width={320}
-      densities={[1, 2]}
-      loading="eager"
-    />
-    <div class="profile-body">
-      <h1>{cv.name}</h1>
-      <p>{pick(cv.summary, locale)}</p>
-      <ContactLinks locale={locale} />
-      <p><a class="button" href={localizePath(locale, '/cv')}>{t(locale, 'home.viewCv')}</a></p>
+<BaseLayout wide>
+  <section class="hero">
+    <div class="hero-text">
+      <p class="eyebrow"><span class="prompt">&gt;</span> whoami</p>
+      <h1 class="hero-name">{cv.name}</h1>
+      <p class="hero-tagline">{t(locale, 'home.tagline')}</p>
+      <p class="hero-summary">{pick(cv.summary, locale)}</p>
+      <div class="hero-actions">
+        <a class="button" href={localizePath(locale, '/cv/')}>{t(locale, 'home.viewCv')}</a>
+        <a class="button button-ghost" href={cv.contact.github} rel="me noopener">GitHub</a>
+        <a class="button button-ghost" href={cv.contact.linkedin} rel="me noopener">LinkedIn</a>
+        <a class="button button-ghost" href={`mailto:${cv.contact.email}`}>{t(locale, 'contact.email')}</a>
+      </div>
+    </div>
+
+    <figure class="portrait">
+      <div class="hud">
+        <Image src={avatar} alt={cv.name} width={360} densities={[1, 2]} loading="eager" />
+      </div>
+      <figcaption class="fig-label">{t(locale, 'fig.portrait')}</figcaption>
+    </figure>
+  </section>
+
+  <section class="panel-grid">
+    <div class="panel panel-stack">
+      <p class="panel-title">{t(locale, 'home.system')}</p>
+      <dl class="telemetry">
+        {telemetry.map((row) => (
+          <div class="telemetry-row">
+            <dt>{row.key}</dt>
+            <dd>{row.live && <span class="status-dot" aria-hidden="true" />}{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div class="stack">
+        <p class="panel-title">{t(locale, 'home.stack')}</p>
+        <ul class="tags">{stack.map((s) => <li>{s}</li>)}</ul>
+      </div>
+    </div>
+    <div class="panel">
+      <p class="panel-title">{t(locale, 'chain.title')}</p>
+      <SignalChain locale={locale} />
     </div>
   </section>
 
-  <section>
-    <h2>{t(locale, 'home.featured')}</h2>
-    {featured.length > 0 ? <ProjectList projects={featured} locale={locale} /> : <p class="muted">{t(locale, 'home.comingSoon')}</p>}
-  </section>
-
-  <section>
-    <h2>{t(locale, 'home.recent')}</h2>
-    {recent.length > 0 ? <PostList posts={recent} locale={locale} /> : <p class="muted">{t(locale, 'home.comingSoon')}</p>}
+  <section class="index" aria-labelledby="index-title">
+    <h2 id="index-title" class="section-label">{t(locale, 'home.index')}</h2>
+    <ol class="index-list">
+      {index.map((row, i) => (
+        <li>
+          <a class:list={["index-row", { "is-empty": row.empty }]} href={row.href}>
+            <span class="index-num">{String(i + 1).padStart(2, '0')}</span>
+            <span class="index-label">{row.label}</span>
+            <span class="index-title">{row.title}</span>
+            <span class="index-meta">{row.meta}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
   </section>
 </BaseLayout>

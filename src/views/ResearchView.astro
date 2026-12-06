@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import SignalChain from '../components/SignalChain.astro';
 import { t, type Locale } from '../i18n/ui';
 import { loadCV, pick } from '../lib/cv';
 
@@ -16,15 +17,17 @@ const advisor = find(['Advisor:', 'Danışman:']);
 ---
 
 <BaseLayout title={t(locale, 'research.title')} description={t(locale, 'research.intro')}>
+  <p class="eyebrow"><span class="prompt">&gt;</span> cd research/</p>
   <h1>{t(locale, 'research.title')}</h1>
   <p class="lead">{t(locale, 'research.intro')}</p>
-  <section class="card">
-    <h2>{t(locale, 'research.thesis')}</h2>
-    {thesis && <p><strong>{thesis}</strong></p>}
-    {advisor && <p>{t(locale, 'research.advisor')}: {advisor}</p>}
+  <section class="panel hud">
+    <p class="panel-title">{t(locale, 'research.thesis')}</p>
+    {thesis && <p class="thesis-title">{thesis}</p>}
+    {advisor && <p class="entry-meta">{t(locale, 'research.advisor')}: {advisor}</p>}
+    <SignalChain locale={locale} />
   </section>
   <section>
-    <h2>{t(locale, 'research.publications')}</h2>
+    <h2 class="section-label">{t(locale, 'research.publications')}</h2>
     <p class="muted">{t(locale, 'research.publicationsSoon')}</p>
   </section>
 </BaseLayout>

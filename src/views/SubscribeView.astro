@@ -7,6 +7,7 @@ const feedUrl = new URL(localizePath(locale, '/rss.xml'), Astro.site).href;
 ---
 
 <BaseLayout title={t(locale, 'subscribe.title')} description={t(locale, 'subscribe.intro')}>
+  <p class="eyebrow"><span class="prompt">&gt;</span> curl rss.xml</p>
   <h1>{t(locale, 'subscribe.title')}</h1>
   <p class="lead">{t(locale, 'subscribe.intro')}</p>
   <p>{t(locale, 'subscribe.how')}</p>

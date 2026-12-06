@@ -1,4 +1,7 @@
 ---
+import '@fontsource-variable/ibm-plex-sans/wght.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
@@ -8,10 +11,11 @@ interface Props {
   title?: string;
   description?: string;
   type?: 'website' | 'article';
+  wide?: boolean;
 }
 
 const locale = (Astro.currentLocale ?? 'en') as Locale;
-const { title, description = t(locale, 'site.description'), type = 'website' } = Astro.props;
+const { title, description = t(locale, 'site.description'), type = 'website', wide = false } = Astro.props;
 const siteName = t(locale, 'site.title');
 const fullTitle = title ? `${title} | ${siteName}` : siteName;
 const basePath = stripLocale(Astro.url.pathname);
@@ -41,7 +45,7 @@ const ogLocale = locale === 'tr' ? 'tr_TR' : 'en_US';
     <meta property="og:site_name" content={siteName} />
     <meta property="og:locale" content={ogLocale} />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script is:inline>
       (function () {
         var stored = null;
@@ -54,7 +58,7 @@ const ogLocale = locale === 'tr' ? 'tr_TR' : 'en_US';
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <Header locale={locale} />
-    <main id="main" class="container">
+    <main id="main" class:list={["container", { wide }]}>
       <slot />
     </main>
     <Footer locale={locale} />

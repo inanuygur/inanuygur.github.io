@@ -18,7 +18,9 @@ const nav = [
 
 <header class="site-header">
   <div class="container header-inner">
-    <a class="brand" href={localizePath(locale, '/')}>{cv.name}</a>
+    <a class="brand" href={localizePath(locale, '/')} aria-label={cv.name}>
+      <span class="brand-path">~/</span>inan-uygur<span class="caret" aria-hidden="true"></span>
+    </a>
     <nav aria-label={t(locale, 'nav.label')}>
       <ul class="nav-list">
         {nav.map((item) => (
@@ -33,7 +35,7 @@ const nav = [
     </nav>
     <div class="header-actions">
       <a class="pill" href={switchHref} hreflang={other} lang={other} aria-label={t(locale, 'lang.switchLabel')}>
-        {t(locale, 'lang.switch')}
+        {other.toUpperCase()}
       </a>
       <button type="button" class="pill theme-toggle" data-theme-toggle aria-label={t(locale, 'theme.toggle')}>
         <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">

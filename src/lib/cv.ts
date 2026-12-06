@@ -11,8 +11,8 @@ export interface CV {
   contact: { email: string; linkedin: string; github: string };
   summary: Localized;
   education: {
-    school: string;
-    location: string;
+    school: Localized;
+    location: Localized;
     start: number | string;
     end: Localized<string | number>;
     degree: Localized;
@@ -21,7 +21,7 @@ export interface CV {
   }[];
   experience: {
     company: string;
-    location: string;
+    location: Localized;
     start: Localized;
     end?: Localized;
     title: Localized;
