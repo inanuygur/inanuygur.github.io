@@ -1,6 +1,7 @@
 import { preview } from 'astro';
 import { chromium } from 'playwright-core';
 import { fileURLToPath } from 'node:url';
+import { copyFile } from 'node:fs/promises';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const port = 4329;
@@ -24,3 +25,6 @@ try {
   await browser.close();
   await server.stop();
 }
+
+await copyFile(`${root}${targets[0].out}`, `${root}files/uygur-resume.pdf`);
+console.log('synced files/uygur-resume.pdf');
