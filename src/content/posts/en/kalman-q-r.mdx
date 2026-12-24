@@ -1,0 +1,47 @@
+---
+title: How do you tune Q and R in a Kalman filter?
+date: 2026-12-24
+description: Change the noise distribution, Q and R yourself, and see when the filter gets it wrong.
+tags: [Kalman filter, GNSS, Estimation]
+lang: en
+draft: false
+---
+
+import KalmanLab from '../../../components/KalmanLab.astro';
+
+At every step, a Kalman filter combines two pieces of information: the prediction of its own motion model and a measurement from a sensor. Two numbers mainly decide how much it trusts each one. **Q** says how wrong the model can be, and **R** says how noisy the measurement is.
+
+The filter does not know whether these numbers are right. It believes what you tell it. Below, the "Input" settings change what really happens, and the "Filter" settings change what the filter believes.
+
+<KalmanLab />
+
+The vehicle moves in one dimension and gets one position measurement per second. The filter estimates position and velocity. Its model assumes constant velocity and explains any deviation as a random acceleration of size σ<sub>a</sub>. The errors below are RMSE values computed over 1000 runs. The single run on screen can differ, most of all with outliers.
+
+## Try it
+
+**Make Q very small.** The filter trusts its model too much and is slow to notice a sudden manoeuvre. With the "Q too small" button, the error rises to 13.9 metres, which is worse than the 5 metres of the raw measurements. For the same motion, σ<sub>a</sub> = 0.2 brings it down to 3.3 metres.
+
+**Make Q very large.** Now the filter chases the measurements and smooths the noise less. The error goes from 2.6 to 4.0 metres.
+
+**Multiply both σ<sub>a</sub> and σ<sub>r</sub> by four.** After the first few steps the filter settles, and from then on the gain depends only on their ratio. So the error barely changes (2.6 and 2.7 metres), but the ±2σ band becomes four times wider. If you tune by looking at the error alone, you will miss this.
+
+**Change the noise distribution.** The Gaussian, uniform and Laplace options have the same variance. The error stays nearly the same too, about 2.6 metres for all three. The mean squared error of this filter depends only on the mean and variance of the noise, not on the shape of its distribution.
+
+**Add outliers.** When 8% of the measurements are six times noisier, the real spread grows from 5 to 9.7 metres, but R still says 5. The error becomes about 4.7 metres.
+
+## How can you tell without knowing the true position?
+
+In the field there is no true position, so you cannot compute the error. What you can do is test the filter's own claim. For each measurement, take the difference between it and the prediction made just before it arrived, square it, and divide by the variance the filter expected for that difference:
+
+`NIS = (measurement - prediction)² / expected variance`
+
+For a one-dimensional measurement, the average should be around 1. If it is clearly larger, the filter is overconfident. If it is clearly smaller, the filter is too cautious. With Gaussian noise and 100 measurements, roughly 0.74 to 1.30 is normal. See [the paper by Chen et al.](https://arxiv.org/pdf/1912.08601) for the details.
+
+NIS has a blind spot. Press "Biased sensor": the measurements are now off by 5 metres on average. The filter shifts along with them, and NIS stays around 1. Yet the true position is inside the ±2σ band in only about half of the steps.
+
+## Where to start in practice
+
+1. **Measure R.** Keep the sensor still, record for a while and take the variance. It will grow when you move or when the signal is poor. A constant offset does not show up in the variance.
+2. **Start Q from the motion.** Think about how much the vehicle can accelerate between two measurements, and base your first value on that.
+3. **Correct it with NIS.** If you trust R and there are no outliers, raise Q when NIS is too large and lower it when NIS is too small.
+4. **Test outages separately.** Without GNSS there are no updates, so the filter carries on in a straight line at its last estimated velocity. How fast the band opens depends on Q and on how uncertain the position and velocity were when the outage began.

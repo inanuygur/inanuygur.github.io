@@ -1,0 +1,47 @@
+---
+title: Kalman filtresinde Q ve R nasıl ayarlanır?
+date: 2026-12-24
+description: Gürültünün dağılımını, Q'yu ve R'yi kendin değiştir, filtrenin ne zaman yanıldığını gör.
+tags: [Kalman filtresi, GNSS, Kestirim]
+lang: tr
+draft: false
+---
+
+import KalmanLab from '../../../components/KalmanLab.astro';
+
+Kalman filtresi her adımda iki bilgiyi birleştirir: kendi hareket modelinin tahmini ve sensörden gelen ölçüm. Hangisine ne kadar güveneceğini esas olarak iki sayı belirler. **Q** modelin ne kadar yanılabileceğini, **R** ölçümün ne kadar gürültülü olduğunu söyler.
+
+Filtre bu sayıların doğru olup olmadığını bilmez, senin verdiğine inanır. Aşağıda gerçekte olanı "Girdi", filtrenin inandığını "Filtre" ayarlarıyla değiştirebilirsin.
+
+<KalmanLab />
+
+Araç tek boyutta hareket ediyor ve saniyede bir konum ölçümü geliyor. Filtre konumu ve hızı kestiriyor. Modeli hızı sabit sayıyor, sapmaları σ<sub>a</sub> büyüklüğünde rastgele bir ivmeyle açıklıyor. Aşağıdaki hatalar 1000 koşu üzerinden hesaplanan RMSE değerleri. Ekrandaki tek koşu bunlardan farklı çıkabilir, en çok da aykırı değerlerde.
+
+## Dene
+
+**Q'yu çok küçült.** Filtre modeline fazla güvenir ve ani hareketi geç fark eder. "Q çok küçük" düğmesinde hata 13,9 metreye çıkar. Bu, 5 metrelik ham ölçümden de kötüdür. Aynı harekette σ<sub>a</sub> 0,2 olunca hata 3,3 metreye iner.
+
+**Q'yu çok büyüt.** Filtre bu kez ölçümün peşinden koşar ve gürültüyü daha az süzer. Hata 2,6 metreden 4,0 metreye çıkar.
+
+**σ<sub>a</sub> ve σ<sub>r</sub>'yi birlikte dört katına çıkar.** İlk adımlardan sonra filtre oturur ve kazancı ikisinin oranı belirler. Bu yüzden hata neredeyse aynı kalır (2,6 ve 2,7 metre), ama ±2σ bandı dört kat genişler. Yalnız hataya bakarak ayar yaparsan bunu göremezsin.
+
+**Gürültünün dağılımını değiştir.** Gauss, düzgün ve Laplace seçeneklerinin varyansı aynıdır. Hata da neredeyse aynı kalır, üçünde de yaklaşık 2,6 metre. Bu filtrenin ortalama karesel hatası gürültünün yalnızca ortalamasına ve varyansına bağlıdır, dağılımın şekline değil.
+
+**Aykırı değer ekle.** Ölçümlerin %8'i altı kat gürültülü olunca gerçek yayılım 5 metreden 9,7 metreye çıkar, ama R hâlâ 5 metre der. Hata yaklaşık 4,7 metre olur.
+
+## Gerçek konumu bilmeden nasıl anlarız?
+
+Sahada gerçek konum yoktur, o yüzden hatayı hesaplayamazsın. Onun yerine filtrenin kendi iddiasını sınayabilirsin. Her ölçümde, ölçümle o ölçüm gelmeden önceki tahmin arasındaki farkın karesini al, filtrenin bu fark için beklediği varyansa böl:
+
+`NIS = (ölçüm - tahmin)² / beklenen varyans`
+
+Ölçüm tek boyutluysa ortalaması 1 civarında olmalı. Belirgin biçimde büyükse filtre fazla iddialıdır, yani kendine gereğinden çok güvenir. Küçükse fazla temkinlidir. Gürültü Gauss ise 100 ölçümde kabaca 0,74 ile 1,30 arası normaldir. Ayrıntısı için [Chen ve arkadaşlarının makalesine](https://arxiv.org/pdf/1912.08601) bakabilirsin.
+
+NIS'in bir kör noktası var. "Kayık ölçüm" düğmesine bas: ölçümler artık ortalama 5 metre kayık geliyor. Filtre de onlarla birlikte kayıyor ve NIS 1 civarında kalıyor. Oysa gerçek konum, adımların yalnızca yaklaşık yarısında ±2σ bandının içinde.
+
+## Pratikte nereden başlamalı?
+
+1. **R için ölç.** Sensörü sabit tutup uzunca veri topla, varyansını al. Hareket hâlinde ve kötü sinyalde değer büyür. Sabit bir kaymayı ise varyans göstermez.
+2. **Q için hareketten başla.** Aracın iki ölçüm arasında ne kadar ivmelenebileceğini düşün, ilk değeri ona göre ver.
+3. **NIS ile düzelt.** R'ye güveniyorsan ve aykırı ölçüm yoksa, NIS büyükken Q'yu büyüt, küçükken küçült.
+4. **Kesintiyi ayrıca dene.** GNSS yokken güncelleme de yoktur. Filtre son kestirdiği hızla düz gider. Bandın ne kadar hızlı açılacağını kesintinin başındaki konum ve hız belirsizliği ile Q belirler.

@@ -1,5 +1,5 @@
 import rss from '@astrojs/rss';
-import { getPosts } from './content';
+import { getPosts, postSlug } from './content';
 import { t, localizePath, type Locale } from '../i18n/ui';
 
 export async function buildFeed(locale: Locale, site: URL) {
@@ -12,7 +12,7 @@ export async function buildFeed(locale: Locale, site: URL) {
       title: p.data.title,
       pubDate: p.data.date,
       description: p.data.description,
-      link: localizePath(locale, `/blog/${p.id}/`),
+      link: localizePath(locale, `/blog/${postSlug(p)}/`),
     })),
   });
 }
