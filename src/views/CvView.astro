@@ -13,7 +13,7 @@ const cv = loadCV();
   <h1>{cv.name}</h1>
   <p class="lead">{pick(cv.summary, locale)}</p>
   <ContactLinks locale={locale} />
-  <p><a class="button" href={`/bahrem-inan-uygur-cv-${locale}.pdf`} download>{t(locale, 'cv.pdf')}</a></p>
+  <p><a class="button" href={`/bahrem-inan-uygur-cv-${locale}.pdf`} download data-goatcounter-click={`cv-pdf-${locale}`} data-goatcounter-title={`CV PDF (${locale.toUpperCase()})`}>{t(locale, 'cv.pdf')}</a></p>
 
   <section class="timeline">
     <h2 class="section-label">{t(locale, 'cv.experience')}</h2>
