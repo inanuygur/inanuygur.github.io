@@ -34,6 +34,14 @@ export function ticks(lo: number, hi: number, target: number): number[] {
 export const path = (points: [number, number][]) =>
   points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
 
+export function svgIn(host: HTMLElement, label: string, role: string): SVGSVGElement {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  el.setAttribute('role', role);
+  el.setAttribute('aria-label', label);
+  host.append(el);
+  return el;
+}
+
 let clipCount = 0;
 
 export class Plot {

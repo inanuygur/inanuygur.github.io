@@ -1,0 +1,50 @@
+---
+title: RAIM nedir? Alıcı arızalı uyduyu nasıl fark eder?
+date: 2026-12-25
+description: Bir uyduyu boz, alarmın ne zaman çaldığını, ne zaman sustuğunu gör.
+tags: [GNSS, RAIM, Kestirim]
+lang: tr
+draft: false
+---
+
+import RaimLab from '../../../components/RaimLab.astro';
+
+Bir uydunun saati bozulursa ona olan mesafe yanlış ölçülür, konum da kayar. Yer istasyonlarının arızayı bulup duyurması [birkaç saat sürebilir](https://gssc.esa.int/navipedia/index.php/RAIM). **RAIM** (receiver autonomous integrity monitoring), alıcının bu kontrolü kendi başına yapmasıdır.
+
+Konum için 4 uydu yeter. Fazladan uydu varsa ölçümler birbirini denetleyebilir. Alıcı önce konumu hesaplar, sonra ölçülen her mesafeyi o konumdan çıkan mesafeyle karşılaştırır. Aradaki farka **artık** denir. Artıklar tek bir sayıda toplanır:
+
+`uyumsuzluk = √(artık₁² + artık₂² + ...)`
+
+Bu sayı bir eşiği geçerse alarm çalar.
+
+<RaimLab />
+
+Halkalı uydu arızalı, altındaki sayı mesafesine eklenen hata. Bütün mesafelerde ayrıca 3 metrelik gürültü var. Öbür grafikte her nokta bir deneme. Sağa gittikçe uydular birbiriyle daha az uyuşuyor, yukarı çıktıkça konum daha yanlış. Dikey çizginin sağında alarm çalar. Alıcı yalnızca uyumsuzluğu görür, konumunun ne kadar yanlış olduğunu bilemez. Kırmızı bölge bu yüzden tehlikeli: hata uyarı sınırını aşmış, ama alarm yok. Dizilişleri yine örnek olsun diye seçtim.
+
+## Dene
+
+**Arızayı büyüt.** Açık gökyüzünde arızayı 20 metreden 40 metreye çıkar. Alarm olasılığı %53'ten %99,9'un üstüne çıkar. Noktalar sağa ve yukarı birlikte gider ama kırmızı bölgeye girmez. Yani 9 uyduyla bu arıza, tehlikeli hâle gelmeden yakalanır.
+
+**Suçluyu çıkar.** Arızayı 60 metre yap, konum yaklaşık 23 metre kayar. "Çözümden çıkar" düğmesine bas, hata 3 metreye iner. Gerçek alıcı suçluyu kendisi arar: artığı, beklenene göre en büyük olan uyduyu seçer. Arızayı bulup çıkarmaya **FDE** (fault detection and exclusion) denir.
+
+**HDOP'a güvenme.** "Zayıf denetim" düğmesinde HDOP 1,43, yani kötü değil. Yine de 2 numaralı uydudaki 35 metrelik arıza konumu 29 metre kaydırır ve denemelerin yaklaşık yarısında alarm çalmaz. Çaldığında da suçlu çoğu kez karışır: 210 alarmın yalnızca 80'inde doğru uydu bulunur. Sorun şu: öbür uydular 2 numaranın mesafesini iyi tahmin edemez, o yüzden yanlışını da göremez. "Uydu ekle"ye bas. Yeni uydu 2 numaranın yakınına gelir ve sessiz kalan tehlike %44'ten neredeyse sıfıra iner. [DOP](/tr/blog/gnss-dop/) konumun ne kadar hassas olduğunu söyler, arızanın yakalanıp yakalanmayacağını söylemez.
+
+**En tehlikeli arıza en büyüğü değil.** Zayıf denetimde alttaki eğriye bak. Kırmızı tepe 34 metrede. Küçük arıza konumu az bozar, büyük arıza hemen yakalanır. Ortadaki hem zarar verir hem gizlenir.
+
+**Yanlış alarmı azaltmanın bedeli var.** Aynı dizilişte, arıza 35 metreyken yanlış alarm payını 10'da 1 yap. Sessiz tehlike %44'ten %4,6'ya iner, ama arıza yokken de 10 denemenin birinde alarm çalar. Payı milyonda 1 yaparsan sessiz tehlike %85'e çıkar.
+
+**Uydu sayısını düşür.** "5 uydu"da alarm çalar ama suçlu bulunamaz. Hangi uyduyu çıkarırsan çıkar, kalan 4'ü birbiriyle kusursuz uyuşur. "4 uydu"da ise denetim hiç yoktur: 60 metrelik arıza konumu 41 metre kaydırır, uyumsuzluk sıfır kalır.
+
+## RAIM neyi görmez?
+
+RAIM ölçümlerin doğru olup olmadığına değil, birbiriyle uyuşup uyuşmadığına bakar. "Tutarlı sahte sinyal" düğmesinde bütün mesafeler, 60 metre doğudaki bir konuma uyacak biçimde bozuk. Konum 60 metre kayar, alarm olasılığı ise arıza yokken neyse odur: %0,1. Koruma seviyesi bile 13 metrede kalır. Sahte sinyal yayan bir saldırgan basit RAIM'i [tam olarak böyle atlatabilir](https://rnl.ae.utexas.edu/images/stories/files/papers/gnss_spoofing_detection.pdf).
+
+İkinci sınır, klasik RAIM'in aynı anda tek uydunun arızalı olduğunu varsayması. Şehirde birkaç uydunun sinyali birden binalardan yansıyabilir. O zaman bu varsayım tutmaz.
+
+## Pratikte ne işe yarar?
+
+1. **Önce koruma seviyesine bak.** Uyarı sınırı (HAL), işinin kaldırabileceği en büyük yatay hatadır. Örneğin LPV-200 adlı uçak yaklaşmasında [40 metredir](https://web.stanford.edu/group/scpnt/gpslab/pubs/books/Chapter12ARAIM.pdf). Koruma seviyesi (HPL), bu dizilişte RAIM'in kaçırabileceği hatanın ölçüsüdür. HPL sınırdan büyükse alarmın susması bir şey kanıtlamaz.
+2. **HPL'yi önceden hesaplayabilirsin.** Bunun için arıza gerekmez. Uyduların yeri, gürültü ve kabul ettiğin olasılıklar yeter. Buradaki HPL, her uydu için 1000 denemede yalnızca 1 kez kaçan arızayı bulur ve bunların konumu en çok kaydıranını alır. Bu klasik hesaptır, gürültünün konuma eklediği payı içermez. HPL sınıra çok yakınsa güvenme.
+3. **Kalman filtresinde aynı fikri kullan.** Filtre her ölçümü kendi tahminiyle karşılaştırabilir, bu yüzden 4 uyduyla bile bir denetim vardır. [Kalman yazısındaki](/tr/blog/kalman-q-r/) NIS bunu yapar. Ama yavaş büyüyen bir arıza filtreyi de peşinden sürükleyebilir.
+
+Başka RAIM türleri için [Navipedia'nın RAIM algoritmaları sayfasına](https://gssc.esa.int/navipedia/index.php/RAIM_Algorithms) bakabilirsin.

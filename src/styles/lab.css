@@ -128,3 +128,55 @@
 @media (max-width: 374px) {
   .klab-tiles { grid-template-columns: 1fr; }
 }
+
+/* Sky map labs: satellites on the left, their effect on the right. */
+.dlab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'presets' 'sky' 'tiles' 'cloud' 'controls' 'curve' 'table';
+  gap: 1.3rem 2.2rem;
+}
+.dlab > * { min-width: 0; }
+.dlab > .klab-presets { grid-area: presets; margin: 0; }
+.dlab > .klab-tiles { grid-area: tiles; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.dlab > figure { margin: 0; }
+.dlab > .dlab-sky { grid-area: sky; }
+.dlab > .dlab-cloud { grid-area: cloud; }
+.dlab > .dlab-curve { grid-area: curve; }
+.dlab > .dlab-controls { grid-area: controls; }
+.dlab > details { grid-area: table; }
+.dlab [data-plot='sky'], .dlab [data-plot='cloud'] { max-width: 430px; }
+.dlab [data-plot='curve'] svg { cursor: pointer; }
+.dlab .klab-legend { margin: 0.5rem 0 0; }
+.dlab [data-add] { margin: 0.7rem 0 0.4rem; letter-spacing: 0; }
+.dlab [data-add]:disabled { opacity: 0.5; cursor: default; }
+.dlab [data-note='sky'] { min-height: 2.8em; }
+@media (min-width: 760px) {
+  .dlab {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'presets presets' 'tiles tiles' 'sky cloud' 'controls curve' 'table table';
+  }
+}
+@media (min-width: 900px) {
+  .dlab > .klab-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 374px) {
+  .dlab > .klab-tiles { grid-template-columns: 1fr; }
+}
+
+.d-sat { cursor: grab; touch-action: none; outline: none; }
+.d-sat:active { cursor: grabbing; }
+.d-hit { fill: transparent; }
+.d-body { fill: var(--k-measure); stroke: var(--bg); stroke-width: 2; }
+.d-sat text { fill: var(--bg); font-family: var(--font); font-size: 12px; font-weight: 600; pointer-events: none; user-select: none; }
+.d-mark { display: none; fill: none; stroke: var(--text); stroke-width: 2; }
+.d-cross { display: none; stroke: var(--muted); stroke-width: 1.5; }
+.d-sat:not([data-status='used']) .d-body { fill: var(--bg); stroke: var(--faint); stroke-width: 1.5; }
+.d-sat:not([data-status='used']) text { fill: var(--muted); }
+.d-sat[data-status='off'] .d-cross { display: inline; }
+.d-sat .d-badge { fill: var(--text); paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; }
+.d-sat:focus-visible .d-body { stroke: var(--focus); stroke-width: 3; }
+.d-hollow { background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--faint); }
+.d-off { background: linear-gradient(135deg, var(--bg) 42%, var(--muted) 42% 58%, var(--bg) 58%); }
+.d-halo { paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; }
+.d-empty { fill: var(--muted); font-family: var(--font); font-size: 15px; }

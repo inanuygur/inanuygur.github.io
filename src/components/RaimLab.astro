@@ -1,0 +1,423 @@
+---
+import type { Locale } from '../i18n/ui';
+import { raimText } from '../i18n/raim-lab';
+import '../styles/lab.css';
+
+const L = raimText[(Astro.currentLocale ?? 'en') as Locale];
+---
+
+<section class="klab dlab rlab hud" data-rlab aria-label={L.label}>
+  <div class="klab-presets">
+    {Object.entries(L.presets).map(([id, label]) => <button type="button" class="pill" data-preset={id}>{label}</button>)}
+    <button type="button" class="pill klab-reseed" data-reseed>{L.reseed}</button>
+  </div>
+
+  <figure class="dlab-sky">
+    <figcaption>{L.skyTitle}</figcaption>
+    <div class="klab-plot" data-plot="sky"></div>
+    <ul class="klab-legend" aria-label={L.legend}>
+      <li><i class="k-dot"></i>{L.status.used}</li>
+      <li><i class="k-dot r-ring"></i>{L.status.faulty}</li>
+      <li><i class="k-dot d-hollow d-off"></i>{L.status.off}</li>
+    </ul>
+    <div class="rlab-actions">
+      <button type="button" class="pill" data-exclude></button>
+      <button type="button" class="pill" data-add>{L.add}</button>
+    </div>
+    <p class="klab-note" data-note="sky">{L.skyHint}</p>
+  </figure>
+
+  <dl class="klab-tiles">
+    <div><dt>{L.used}</dt><dd class="klab-value" data-tile="used"></dd><dd class="klab-note" data-note="used"></dd></div>
+    <div><dt>{L.alarm}</dt><dd class="klab-value" data-tile="alarm"></dd><dd class="klab-note" data-note="alarm"></dd></div>
+    <div><dt>{L.silent}</dt><dd class="klab-value" data-tile="silent"></dd><dd class="klab-note" data-note="silent"></dd></div>
+    <div><dt>{L.level}</dt><dd class="klab-value" data-tile="level"></dd><dd class="klab-verdict" data-note="level"></dd></div>
+  </dl>
+
+  <figure class="dlab-cloud">
+    <figcaption>{L.cloudTitle}</figcaption>
+    <div class="klab-plot" data-plot="cloud"></div>
+    <ul class="klab-legend" aria-label={L.legend}>
+      <li><i class="k-dot r-safe"></i>{L.dots.safe}</li>
+      <li><i class="k-dot r-alarm"></i>{L.dots.alarm}</li>
+      <li><i class="k-dot r-silent"></i>{L.dots.silent}</li>
+    </ul>
+    <p class="klab-note" data-note="cloud" role="status"></p>
+  </figure>
+
+  <form class="klab-controls dlab-controls" autocomplete="off">
+    <label>
+      <span>{L.bias} <output data-out="bias"></output></span>
+      <input type="range" name="bias" min="0" max="100" step="1" />
+    </label>
+    <label>
+      <span>{L.mode}</span>
+      <select name="mode">
+        {Object.entries(L.modes).map(([id, label]) => <option value={id}>{label}</option>)}
+      </select>
+    </label>
+    <label>
+      <span>{L.alert} <output data-out="alert"></output></span>
+      <input type="range" name="alert" min="5" max="100" step="5" />
+    </label>
+    <label>
+      <span>{L.falseAlarm} <output data-out="falseAlarm"></output></span>
+      <input type="range" name="falseAlarm" min="1" max="6" step="1" />
+    </label>
+  </form>
+
+  <figure class="dlab-curve">
+    <figcaption>{L.curveTitle}</figcaption>
+    <div class="klab-plot" data-plot="curve"></div>
+    <ul class="klab-legend" aria-label={L.legend}>
+      <li><i class="k-line r-alarm"></i>{L.curveAlarm}</li>
+      <li><i class="k-line r-silent"></i>{L.curveSilent}</li>
+    </ul>
+    <p class="klab-note">{L.curveNote}</p>
+  </figure>
+
+  <details data-table>
+    <summary>{L.tableToggle}</summary>
+    <div class="klab-table" tabindex="0" role="region" aria-label={L.tableLabel}>
+      <table>
+        <thead><tr>{L.columns.map((h) => <th>{h}</th>)}</tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </details>
+  <noscript><p>{L.noscript}</p></noscript>
+</section>
+
+<script>
+  import { bestSpot, unitNoise, type Satellite } from '../lib/dop';
+  import { Plot, formatters, path, svgIn, ticks } from '../lib/lab-plot';
+  import {
+    consistentShift, monitor, risk, simulate, threshold, weaknesses,
+    type Monitor, type Risk, type Trials, type Weakness,
+  } from '../lib/raim';
+  import { SkyMap } from '../lib/sky-map';
+  import { raimText } from '../i18n/raim-lab';
+
+  const L = raimText[document.documentElement.lang === 'tr' ? 'tr' : 'en'];
+  const { num, compact } = formatters(L.numberLocale);
+
+  type Mode = 'single' | 'spoof';
+  type Point = [az: number, el: number];
+  interface State { sats: Satellite[]; faulty: number; mode: Mode; bias: number; alert: number; falseAlarm: number }
+
+  const OPEN: Point[] = [[15, 62], [60, 25], [100, 48], [150, 18], [185, 55], [225, 30], [265, 72], [300, 22], [345, 38]];
+  const PRESETS: Record<string, { sats: Point[]; faulty: number; bias: number; mode?: Mode }> = {
+    open: { sats: OPEN, faulty: 8, bias: 20 },
+    weak: { sats: [[20, 55], [45, 35], [75, 60], [110, 40], [330, 50], [230, 25]], faulty: 2, bias: 35 },
+    five: { sats: [[0, 70], [40, 25], [130, 30], [220, 25], [310, 35]], faulty: 2, bias: 50 },
+    four: { sats: [[0, 80], [0, 15], [120, 15], [240, 15]], faulty: 2, bias: 60 },
+    spoof: { sats: OPEN, faulty: 8, bias: 60, mode: 'spoof' },
+  };
+  const TRIALS = 400;
+  const SIGMA = 3;
+  const MAX_SATS = 12;
+  const MAX_BIAS = 100;
+  const EAST = 90;
+  const FLAT = { height: 0, heading: 0 };
+  const SCALES = [10, 15, 20, 30, 40, 50, 75, 100, 150, 200, 300, 500, 1000, 2000, 5000];
+
+  const fromPreset = (id: string): State => {
+    const { sats, faulty, bias, mode = 'single' } = PRESETS[id];
+    return { sats: sats.map(([az, el], i) => ({ id: i + 1, az, el, on: true })), faulty, mode, bias, alert: 25, falseAlarm: 3 };
+  };
+  const metres = (v: number) => (v > 999 ? '>999' : num(v, 0));
+  const signed = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}`;
+  const percent = (p: number) => {
+    if (p > 0.9995 && p < 1 - 1e-9) return `>${L.percent(num(99.9))}`;
+    if (p < 0.0005 && p > 1e-9) return `<${L.percent(num(0.1))}`;
+    const v = 100 * p;
+    return L.percent(num(v, v >= 9.95 && v < 99 || v < 1e-7 || v > 100 - 1e-6 ? 0 : 1));
+  };
+
+  function setup(root: HTMLElement) {
+    const $ = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+    const form = $<HTMLFormElement>('form');
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement;
+    const table = $<HTMLDetailsElement>('[data-table]');
+    const add = $<HTMLButtonElement>('[data-add]');
+    const exclude = $<HTMLButtonElement>('[data-exclude]');
+    const skyNote = $<HTMLElement>('[data-note="sky"]');
+    const cloudHost = $<HTMLElement>('[data-plot="cloud"]');
+    const cloud = svgIn(cloudHost, L.cloudTitle, 'img');
+    const curve = new Plot($<HTMLElement>('[data-plot="curve"]'), `${L.curveTitle} ${L.keyboardHint}`, compact);
+
+    let state = fromPreset('open');
+    let seed = 1;
+    let frame = 0;
+    const noise = new Map<number, Float64Array>();
+    const noiseOf = (id: number) => {
+      if (!noise.has(id)) noise.set(id, unitNoise(seed, id, TRIALS));
+      return noise.get(id)!;
+    };
+    const faultySat = () => state.sats.find((s) => s.id === state.faulty)!;
+    const biasOn = (sats: Satellite[], size: number): number[] =>
+      state.mode === 'spoof' ? consistentShift(sats, size, EAST) : sats.map((s) => (s.id === state.faulty ? size : 0));
+
+    const sky = new SkyMap($<HTMLElement>('[data-plot="sky"]'), L, {
+      sats: () => state.sats,
+      tap: (id) => {
+        state.faulty = id;
+        state.mode = 'single';
+        writeForm();
+        schedule();
+      },
+      changed: schedule,
+    });
+
+    function schedule() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(render);
+    }
+
+    function writeForm() {
+      for (const name of ['mode', 'bias', 'alert', 'falseAlarm'] as const) field(name).value = String(state[name]);
+    }
+
+    function render() {
+      const outs = {
+        bias: `${state.bias} m`,
+        alert: `${state.alert} m`,
+        falseAlarm: L.oneIn((10 ** state.falseAlarm).toLocaleString(L.numberLocale)),
+      };
+      for (const [name, text] of Object.entries(outs)) {
+        $(`[data-out="${name}"]`).textContent = text;
+        field(name).setAttribute('aria-valuetext', text);
+      }
+      const used = state.sats.filter((s) => s.on);
+      const m = monitor(used);
+      const limit = m?.dof ? SIGMA * threshold(m.dof, 10 ** -state.falseAlarm) : Infinity;
+      const weak = m ? weaknesses(m, SIGMA, limit / SIGMA) : [];
+      const bias = biasOn(used, state.bias);
+      const trials = m && simulate(m, bias, used.map((s) => noiseOf(s.id)), SIGMA);
+      const curveRisk = m && Array.from({ length: MAX_BIAS + 1 }, (_, b) => risk(m, biasOn(used, b), SIGMA, limit / SIGMA, state.alert));
+      renderSky(used, weak);
+      renderTiles(m, trials, curveRisk, weak, limit);
+      renderCloud(used, m, trials, limit);
+      renderCurve(curveRisk);
+      if (table.open) renderTable(used, weak);
+      add.disabled = state.sats.length >= MAX_SATS;
+      exclude.disabled = state.mode === 'spoof';
+      exclude.textContent = (faultySat().on ? L.exclude : L.include)(state.faulty);
+    }
+
+    const isFaulty = (s: Satellite) => state.mode === 'single' && s.id === state.faulty;
+    const statusText = (s: Satellite) => [isFaulty(s) && L.status.faulty, !s.on && L.status.off].filter(Boolean).join(', ') || L.status.used;
+
+    function renderSky(used: Satellite[], weak: Weakness[]) {
+      const describe = (s: Satellite) => {
+        const text = L.satelliteAt(s.id, s.az, s.el, statusText(s));
+        const shift = weak[used.indexOf(s)]?.shift ?? Infinity;
+        return shift === Infinity ? text : `${text}. ${L.hides(metres(shift))}`;
+      };
+      sky.draw({
+        status: (s) => (s.on ? 'used' : 'off'),
+        pressed: isFaulty,
+        describe,
+        badge: (s) => {
+          if (!s.on) return '';
+          const [size] = biasOn([s], state.bias);
+          return state.mode === 'spoof' || size ? `${signed(Math.round(size))} m` : '';
+        },
+      });
+      const shown = state.sats.find((s) => s.id === sky.active);
+      skyNote.textContent = shown ? describe(shown) : L.skyHint;
+    }
+
+    function renderTiles(m: Monitor | null, trials: Trials | null, risks: Risk[] | null, weak: Weakness[], limit: number) {
+      const set = (name: string, value: string, note: string) => {
+        $(`[data-tile="${name}"]`).textContent = value;
+        $(`[data-note="${name}"]`).textContent = note;
+      };
+      const used = state.sats.filter((s) => s.on).length;
+      set('used', `${used} / ${state.sats.length}`, L.usedNote[m ? Math.min(3, used - 3) : 0]);
+      const level = $<HTMLElement>('[data-note="level"]');
+      if (!m || !trials || !risks) {
+        for (const name of ['alarm', 'silent', 'level']) set(name, L.none, L.noSolution);
+        level.dataset.verdict = 'none';
+        return;
+      }
+      const now = risks[state.bias];
+      set('alarm', percent(now.alarm), L.alarmNote(trials.stat.filter((v) => v > limit).length, TRIALS));
+      set('silent', percent(now.silent), L.silentNote(state.alert));
+      const hpl = Math.max(...weak.map((w) => w.shift));
+      const ok = hpl <= state.alert;
+      set('level', hpl === Infinity ? L.none : `${metres(hpl)} m`, hpl === Infinity ? L.levelNone : ok ? L.levelBelow : L.levelAbove);
+      level.dataset.verdict = ok ? 'ok' : 'high';
+    }
+
+    function renderCloud(used: Satellite[], m: Monitor | null, trials: Trials | null, limit: number) {
+      const w = cloudHost.clientWidth;
+      const [left, right, top, foot] = [38, 8, 22, 38];
+      const side = w - left - right;
+      const height = Math.round(side * 0.9);
+      const h = top + height + foot;
+      const bottom = top + height;
+      const note = $('[data-note="cloud"]');
+      cloud.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      cloud.setAttribute('height', String(h));
+      const frameBox =
+        `<rect class="k-axis" fill="none" x="${left}" y="${top}" width="${side}" height="${height}"/>` +
+        `<text class="k-tick" x="${left}" y="12">${L.error}</text>` +
+        `<text class="k-tick" x="${left + side / 2}" y="${h - 5}" text-anchor="middle">${L.mismatch}</text>`;
+      if (!m || !trials) {
+        cloud.innerHTML = `${frameBox}<text class="d-empty" x="${left + side / 2}" y="${top + height / 2}" text-anchor="middle">${L.noSolution}</text>`;
+        note.textContent = used.length < 4 ? L.tooFew(used.length) : L.singular;
+        return;
+      }
+      const { alert } = state;
+      const checked = limit < Infinity;
+      const fit = (v: number) => SCALES.find((s) => s >= v) ?? v;
+      const xMax = fit(Math.max(checked ? 1.4 * limit : 0, ...trials.stat));
+      const yMax = fit(Math.max(1.25 * alert, ...trials.error));
+      const X = (v: number) => left + (v / xMax) * side;
+      const Y = (v: number) => bottom - (v / yMax) * height;
+      const edge = checked ? X(limit) : left + side;
+      const grid =
+        ticks(0, xMax, 5).map((v) => `<path class="k-grid" d="M${X(v)} ${top}V${bottom}"/><text class="k-tick" x="${X(v)}" y="${bottom + 15}" text-anchor="middle">${v.toLocaleString(L.numberLocale)}</text>`).join('') +
+        ticks(0, yMax, 5).map((v) => `<path class="k-grid" d="M${left} ${Y(v)}H${left + side}"/><text class="k-tick" x="${left - 5}" y="${Y(v) + 4}" text-anchor="end">${v.toLocaleString(L.numberLocale)}</text>`).join('');
+
+      // Five paths of round dots per group redraw far faster than 400 circles.
+      const layers: Record<'safe' | 'alarm' | 'silent', string[]> = { safe: [], alarm: [], silent: [] };
+      let [alarms, right_] = [0, 0];
+      trials.stat.forEach((stat, i) => {
+        const kind = stat > limit ? 'alarm' : trials.error[i] > alert ? 'silent' : 'safe';
+        if (kind === 'alarm') {
+          alarms++;
+          if (trials.suspect[i] === state.faulty) right_++;
+        }
+        layers[kind][i % 5] = `${layers[kind][i % 5] ?? ''}M${X(stat).toFixed(1)} ${Y(trials.error[i]).toFixed(1)}h0`;
+      });
+      const dots = Object.entries(layers).map(([kind, paths]) =>
+        `<g class="r-dots r-${kind}">${paths.map((d) => (d ? `<path d="${d}"/>` : '')).join('')}</g>`).join('');
+      const flip = edge > left + side - 90;
+      cloud.innerHTML =
+        `<clipPath id="rlab-clip"><rect x="${left - 4}" y="${top}" width="${side + 4}" height="${height + 4}"/></clipPath>` +
+        `<rect class="r-zone" x="${left}" y="${top}" width="${edge - left}" height="${Y(alert) - top}"/>${grid}` +
+        `<g clip-path="url(#rlab-clip)">${dots}</g>` +
+        `<path class="r-limit" d="M${left} ${Y(alert)}H${left + side}"/>` +
+        `<text class="k-tick d-halo" x="${left + side - 5}" y="${Y(alert) - 6}" text-anchor="end">${L.alertLine}</text>` +
+        (checked
+          ? `<path class="r-limit" d="M${edge} ${top}V${bottom}"/>` +
+            `<text class="k-tick d-halo" x="${edge + (flip ? -6 : 6)}" y="${top + 14}" text-anchor="${flip ? 'end' : 'start'}">${L.thresholdLine}</text>`
+          : '') + frameBox;
+
+      if (!checked) note.textContent = L.noCheck;
+      else if (!alarms) note.textContent = L.noAlarm;
+      else if (state.mode === 'spoof') note.textContent = L.spoofed(alarms);
+      else if (!state.bias || !faultySat().on) note.textContent = L.falseAlarms(alarms);
+      else if (m.dof === 1) note.textContent = L.cannotTell(alarms);
+      else note.textContent = L.found(alarms, right_);
+    }
+
+    function renderCurve(risks: Risk[] | null) {
+      const at = (i: number, key: keyof Risk) => 100 * risks![i][key];
+      curve.draw({
+        height: 190, x: [-1.5, MAX_BIAS + 1.5], y: [0, 104], xTicks: [0, 20, 40, 60, 80, 100], yTicks: [0, 25, 50, 75, 100],
+        count: MAX_BIAS + 1, xAt: (i) => i,
+        title: (i) => L.curveAt(i),
+        rows: (i) => (['alarm', 'silent'] as const).map((key) => ({
+          key: `k-line r-${key}`,
+          name: key === 'alarm' ? L.curveAlarm : L.curveSilent,
+          value: risks ? percent(risks[i][key]) : L.noSolution,
+        })),
+        body: (X, Y, box) => {
+          if (!risks) return `<text class="d-empty" x="${(box.l + box.r) / 2}" y="${(box.t + box.b) / 2}" text-anchor="middle">${L.noSolution}</text>`;
+          const line = (key: keyof Risk) => path(risks.map((_, i): [number, number] => [X(i), Y(at(i, key))]));
+          const here = (key: keyof Risk) => `<circle class="r-here r-${key}" cx="${X(state.bias)}" cy="${Y(at(state.bias, key))}" r="5"/>`;
+          return `<path class="r-area" d="${line('silent')}L${X(MAX_BIAS)} ${box.b}L${X(0)} ${box.b}Z"/>` +
+            `<path class="r-line r-alarm" d="${line('alarm')}"/><path class="r-line r-silent" d="${line('silent')}"/>${here('alarm')}${here('silent')}`;
+        },
+        pick: (i) => {
+          state.bias = i;
+          writeForm();
+          schedule();
+        },
+      });
+    }
+
+    function renderTable(used: Satellite[], weak: Weakness[]) {
+      const size = (v: number | undefined) => (v === undefined ? '' : v === Infinity ? L.none : metres(v));
+      table.querySelector('tbody')!.replaceChildren(...state.sats.map((s) => {
+        const tr = document.createElement('tr');
+        const w = weak[used.indexOf(s)];
+        for (const text of [String(s.id), `${s.az}°`, `${s.el}°`, statusText(s), size(w?.smallest), size(w?.shift)]) {
+          tr.insertCell().textContent = text;
+        }
+        return tr;
+      }));
+    }
+
+    form.addEventListener('input', () => {
+      state.mode = field('mode').value as Mode;
+      for (const name of ['bias', 'alert', 'falseAlarm'] as const) state[name] = Number(field(name).value);
+      schedule();
+    });
+    form.addEventListener('submit', (e) => e.preventDefault());
+    table.addEventListener('toggle', schedule);
+    $('[data-reseed]').addEventListener('click', () => {
+      seed++;
+      noise.clear();
+      schedule();
+    });
+    exclude.addEventListener('click', () => {
+      const sat = faultySat();
+      sat.on = !sat.on;
+      schedule();
+    });
+    add.addEventListener('click', () => {
+      const id = Math.max(...state.sats.map((s) => s.id)) + 1;
+      state.sats.push({ id, ...bestSpot(state.sats.filter((s) => s.on), FLAT, state.sats), on: true });
+      sky.active = id;
+      schedule();
+    });
+    root.querySelectorAll<HTMLElement>('[data-preset]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state = fromPreset(button.dataset.preset!);
+        sky.active = null;
+        writeForm();
+        schedule();
+      });
+    });
+    writeForm();
+    let width = 0;
+    new ResizeObserver(() => {
+      if (root.clientWidth === width) return;
+      width = root.clientWidth;
+      schedule();
+    }).observe(root);
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-rlab]').forEach(setup);
+</script>
+
+<style is:global>
+  .rlab { --r-silent: #c81e3a; --r-alarm: var(--faint); }
+  :root[data-theme='dark'] .rlab { --r-silent: #f0506a; }
+  .rlab-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.7rem 0 0.4rem; }
+  .dlab .rlab-actions .pill { margin: 0; letter-spacing: 0; }
+  .rlab-actions .pill:disabled { opacity: 0.5; cursor: default; }
+  .rlab .d-sat[aria-pressed='true'] .d-mark { display: inline; }
+  .r-ring { box-shadow: 0 0 0 2px var(--surface-2), 0 0 0 3.5px var(--text); margin-inline: 3px; }
+
+  .r-dots { fill: none; stroke-width: 5; stroke-linecap: round; stroke-opacity: 0.45; }
+  .r-dots.r-safe { stroke: var(--k-filter); }
+  .r-dots.r-alarm { stroke: var(--r-alarm); }
+  .r-dots.r-silent { stroke: var(--r-silent); stroke-opacity: 0.6; }
+  .r-zone { fill: color-mix(in srgb, var(--r-silent) 9%, transparent); }
+  .r-limit { fill: none; stroke: var(--text); stroke-width: 1.5; }
+  .r-line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .r-line.r-alarm { stroke: var(--r-alarm); }
+  .r-line.r-silent { stroke: var(--r-silent); }
+  .r-area { fill: color-mix(in srgb, var(--r-silent) 14%, transparent); }
+  .r-here { stroke: var(--bg); stroke-width: 2; }
+  .r-here.r-alarm { fill: var(--r-alarm); }
+  .r-here.r-silent { fill: var(--r-silent); }
+  i.r-safe { background: var(--k-filter); }
+  i.r-alarm { background: var(--r-alarm); }
+  i.r-silent { background: var(--r-silent); }
+</style>

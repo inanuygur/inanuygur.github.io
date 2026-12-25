@@ -40,7 +40,7 @@ export const isBlocked = (sat: Direction, street: Street): boolean => sat.el < s
 export const usable = (sats: Satellite[], street: Street): Satellite[] =>
   sats.filter((s) => s.on && !isBlocked(s, street));
 
-const row = ({ az, el }: Direction): number[] => [
+export const sightline = ({ az, el }: Direction): number[] => [
   -Math.cos(el * RAD) * Math.sin(az * RAD),
   -Math.cos(el * RAD) * Math.cos(az * RAD),
   -Math.sin(el * RAD),
@@ -72,7 +72,7 @@ function invert(a: number[][]): number[][] | null {
 
 export function solve(sats: Direction[]): Geometry | null {
   if (sats.length < 4) return null;
-  const rows = sats.map(row);
+  const rows = sats.map(sightline);
   const q = invert(normalMatrix(rows));
   if (!q) return null;
   return {
@@ -121,7 +121,7 @@ export function bestSpot(used: Direction[], street: Street, taken: Direction[] =
   for (let el = 10; el <= 90; el += 5) {
     for (let az = 0; az < 360; az += 5) {
       if (isBlocked({ az, el }, street) || taken.some((s) => skyDistance(s, { az, el }) < 12)) continue;
-      const n = normalMatrix([...used, { az, el }].map(row));
+      const n = normalMatrix([...used, { az, el }].map(sightline));
       for (let i = 0; i < 4; i++) n[i][i] += 1e-6;
       const q = invert(n)!;
       const score = q[0][0] + q[1][1] + q[2][2];

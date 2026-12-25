@@ -1,0 +1,50 @@
+---
+title: What is RAIM? How a receiver notices a faulty satellite
+date: 2026-12-25
+description: Break a satellite, then watch when the alarm goes off and when it stays silent.
+tags: [GNSS, RAIM, Estimation]
+lang: en
+draft: false
+---
+
+import RaimLab from '../../../components/RaimLab.astro';
+
+When the clock of a satellite fails, the distance to it is measured wrong and the position shifts. It [can take a few hours](https://gssc.esa.int/navipedia/index.php/RAIM) for the ground stations to find the fault and announce it. **RAIM** (receiver autonomous integrity monitoring) means that the receiver does this check on its own.
+
+Four satellites are enough for a position. If there are more, the measurements can check each other. The receiver first computes the position, then compares every measured distance with the distance that this position implies. The difference is called a **residual**. The residuals are combined into a single number:
+
+`disagreement = √(residual₁² + residual₂² + ...)`
+
+If this number passes a threshold, the alarm goes off.
+
+<RaimLab />
+
+The satellite with the ring is faulty, and the number below it is the error added to its distance. All distances also have 3 metres of noise. In the other plot, each dot is one trial. Further right, the satellites agree less with each other. Further up, the position is more wrong. To the right of the vertical line, the alarm goes off. The receiver sees only the disagreement and cannot know how wrong its position is. That is why the red zone is dangerous: the error is past the alert limit, but there is no alarm. I picked the layouts as examples again.
+
+## Try it
+
+**Make the fault bigger.** In the open sky, raise the fault from 20 to 40 metres. The alarm probability goes from 53% to above 99.9%. The dots move right and up together but stay out of the red zone. So with 9 satellites, this fault is caught before it becomes dangerous.
+
+**Exclude the culprit.** Set the fault to 60 metres and the position shifts by about 23 metres. Press "Exclude" and the error drops to 3 metres. A real receiver looks for the culprit itself: it picks the satellite whose residual is largest compared with what is expected. Finding the fault and removing it is called **FDE** (fault detection and exclusion).
+
+**Do not trust HDOP.** In "Weak check", HDOP is 1.43, which is not bad. Still, a fault of 35 metres on satellite 2 shifts the position by 29 metres, and in about half of the trials there is no alarm. Even when there is one, the culprit is usually mixed up: only 80 of the 210 alarms point to the right satellite. The problem is that the other satellites cannot predict the distance of satellite 2 well, so they cannot see its mistake either. Press "Add a satellite". The new one appears near satellite 2, and the silent danger drops from 44% to almost zero. [DOP](/blog/gnss-dop/) tells you how precise the position is. It does not tell you whether a fault would be caught.
+
+**The most dangerous fault is not the biggest one.** In the weak check, look at the curve at the bottom. The red peak is at 34 metres. A small fault barely harms the position and a big one is caught at once. The one in the middle does harm and stays hidden.
+
+**Fewer false alarms have a price.** With the same layout and a fault of 35 metres, set the false alarm rate to 1 in 10. The silent danger drops from 44% to 4.6%, but the alarm now also goes off in 1 of 10 trials when nothing is wrong. Set the rate to 1 in a million and the silent danger rises to 85%.
+
+**Use fewer satellites.** With "5 satellites" the alarm goes off but the culprit cannot be found. Whichever satellite you remove, the remaining 4 agree perfectly. With "4 satellites" there is no check at all: a fault of 60 metres shifts the position by 41 metres and the disagreement stays at zero.
+
+## What does RAIM miss?
+
+RAIM does not look at whether the measurements are right, only at whether they agree with each other. In "Consistent fake signal", all distances are wrong in a way that fits a position 60 metres to the east. The position shifts by 60 metres, and the alarm probability is the same as with no fault at all: 0.1%. Even the protection level stays at 13 metres. An attacker who sends fake signals can get past simple RAIM [in exactly this way](https://rnl.ae.utexas.edu/images/stories/files/papers/gnss_spoofing_detection.pdf).
+
+The second limit is that classic RAIM assumes only one satellite is faulty at a time. In a city, the signals of several satellites can bounce off buildings at once. Then this assumption does not hold.
+
+## What is it good for in practice?
+
+1. **Look at the protection level first.** The alert limit (HAL) is the largest horizontal error your application can take. For the aircraft approach called LPV-200, for example, it is [40 metres](https://web.stanford.edu/group/scpnt/gpslab/pubs/books/Chapter12ARAIM.pdf). The protection level (HPL) measures the error that RAIM could miss with this layout. If HPL is larger than the limit, a silent alarm proves nothing.
+2. **You can compute HPL in advance.** It does not need a fault. The satellite positions, the noise and the probabilities you accept are enough. The HPL here finds, for each satellite, the fault that is missed only once in 1000 trials, and takes the one that shifts the position most. This is the classic calculation. It leaves out what the noise adds to the position error, so do not rely on an HPL that is very close to the limit.
+3. **Use the same idea in a Kalman filter.** The filter can compare each measurement with its own prediction, so there is a check even with 4 satellites. The NIS in [the Kalman post](/blog/kalman-q-r/) does this. But a fault that grows slowly can drag the filter along with it.
+
+For other kinds of RAIM, see [Navipedia's page on RAIM algorithms](https://gssc.esa.int/navipedia/index.php/RAIM_Algorithms).
