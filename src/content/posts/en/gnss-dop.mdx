@@ -1,0 +1,48 @@
+---
+title: What is DOP? How satellite geometry stretches your position error
+date: 2026-12-25
+description: Drag the satellites across the sky, put buildings along the street and watch the position error change.
+tags: [GNSS, DOP, Estimation]
+lang: en
+draft: false
+---
+
+import DopLab from '../../../components/DopLab.astro';
+
+A GNSS receiver computes its position from its distances to the satellites. An error of a few metres in those distances does not carry over unchanged. It can shrink when the satellites are well spread across the sky, and it grows several times over when they are bunched in one corner. **DOP** (dilution of precision) is the name of that factor:
+
+`position error = DOP × range error`
+
+**HDOP** is the factor for the horizontal error and **VDOP** for the vertical one. Smaller is better.
+
+<DopLab />
+
+The centre of the circle is straight overhead and the edge is the horizon. The orange satellites are used in the solution. The other plot shows the error of a position computed 400 times with the same layout. Only the measurement noise changes between trials. The errors in the tiles are RMS values. The satellite positions are not from a real moment, I picked them as examples.
+
+## Try it
+
+**Do not trust the number of satellites.** With "8 in one corner", a range error of 3 metres becomes 23 metres horizontally. With "4 well spread", the same error stays at 3.6 metres.
+
+**Add a single satellite on the empty side.** In the corner scenario, press "Add a satellite where it helps most". The button picks the spot that reduces the 3D error most. The new satellite appears on the opposite side, and HDOP drops from 7.7 to 1.6.
+
+**Walk into a street.** In "City street", the rooftops appear 60° up, like a roof 10 metres away and 17 metres above the antenna. The buildings hide 5 of the 9 satellites. Three of the remaining four are roughly along the street and the fourth is high up. So the error stretches across the street: the semi-axis of the 95% ellipse is 23 metres in that direction and 8 metres along the street. Finding out which side of the street you are on is harder than finding out how far along it you are. This is not just a quirk of this layout. When I scattered 30 satellites at random over the same street and tried 6000 different layouts, the error across the street was larger in more than 90% of them.
+
+**Put every satellite at the same elevation.** "All at 45°" has 6 satellites and still no solution. Along with its position, the receiver also has to find the error of its own clock. If all satellites are at the same elevation, a vertical error and a clock error both change every distance by the same amount, and the receiver cannot tell them apart. Drag one satellite overhead and the solution comes back.
+
+## Why is height usually worse?
+
+Horizontally, satellites can be on opposite sides of you. If you move sideways, some distances get longer and others shorter, while a clock error changes them all in the same direction. The receiver can easily tell the two apart. Vertically, all satellites are above you, because the Earth blocks the ones below. If you move up, all distances get shorter together, and that is easily mixed up with a clock error.
+
+When I moved 4 of the 9 open-sky satellites below the horizon on paper, VDOP fell from 1.51 to 0.56 and became smaller than HDOP. In reality that is not an option.
+
+## What does DOP miss?
+
+DOP looks only at the layout. It assumes that all range errors are equally large, average zero and are independent of each other. In reality, the signal of a satellite near the horizon travels a longer path through the atmosphere, and its error is usually larger. A signal reflected off a building can also spoil a distance by metres. So the position can be wrong even when DOP is small.
+
+## What is it good for in practice?
+
+1. **Look at HDOP too, not only at the satellite count.** There is no single correct limit. It depends on how much error your application can take.
+2. **Be careful when you drop low satellites.** They may be noisy, but they do the most to hold the horizontal geometry together. In the open sky, switch off the three lowest satellites (2, 4, 8): HDOP goes from 0.89 to 1.39. If you switch off the three highest ones (1, 5, 7) instead, it only reaches 0.99.
+3. **Do not leave R constant in a Kalman filter.** If you feed GNSS positions into a filter, R should grow when the geometry gets worse. Under the assumptions above, the covariance of the position is the 3×3 position part of `σ²(HᵀH)⁻¹`. Each row of H holds the unit vector from the satellite to the receiver and a 1 for the clock. You can try out what a wrong R does in [the Kalman post](/blog/kalman-q-r/).
+
+For the full formulas, see [Navipedia's page on positioning error](https://gssc.esa.int/navipedia/index.php/Positioning_Error).

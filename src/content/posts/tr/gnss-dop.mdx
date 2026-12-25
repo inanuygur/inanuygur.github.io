@@ -1,0 +1,48 @@
+---
+title: DOP nedir? Uydu dizilişi konum hatasını nasıl büyütür?
+date: 2026-12-25
+description: Uyduları gökyüzünde kendin sürükle, sokağa bina koy ve konum hatasının nasıl değiştiğini gör.
+tags: [GNSS, DOP, Kestirim]
+lang: tr
+draft: false
+---
+
+import DopLab from '../../../components/DopLab.astro';
+
+GNSS alıcısı konumunu uydulara olan mesafelerden hesaplar. Mesafelerdeki birkaç metrelik hata konuma aynen geçmez. Uydular gökyüzüne iyi dağılmışsa küçülebilir, bir köşeye toplanmışsa birkaç katına çıkar. **DOP** (dilution of precision) bu katsayının adıdır:
+
+`konum hatası = DOP × mesafe hatası`
+
+**HDOP** yatay, **VDOP** dikey hatanın katsayısıdır. Küçük olması iyidir.
+
+<DopLab />
+
+Dairenin ortası tam tepen, kenarı ufuk. Turuncu uydular hesaba giriyor. Öbür grafik, aynı dizilişle 400 kez hesaplanan konumun hatasını gösteriyor. Her denemede yalnızca ölçüm gürültüsü değişiyor. Kutulardaki hatalar RMS değeri. Uyduların yerini gerçek bir andan almadım, örnek olsun diye seçtim.
+
+## Dene
+
+**Uydu sayısına aldanma.** "Bir köşede 8 uydu" düğmesinde 3 metrelik mesafe hatası yatayda 23 metre olur. "İyi dağılmış 4 uydu"da aynı hata 3,6 metrede kalır.
+
+**Boş tarafa tek bir uydu ekle.** Köşe senaryosunda "En faydalı yere uydu ekle" düğmesine bas. Düğme, üç boyutlu hatayı en çok azaltan yeri seçer. Yeni uydu karşı tarafa gelir ve HDOP 7,7'den 1,6'ya iner.
+
+**Sokağa gir.** "Şehir sokağı"nda çatılar 60° yukarıda görünüyor; 10 metre ötede, antenden 17 metre yüksekte bir çatı gibi. Binalar 9 uydudan 5'ini kapatır. Kalan dört uydunun üçü aşağı yukarı sokak boyunca, dördüncüsü tepeye yakın durur. Bu yüzden hata sokağa dik yönde uzar: %95 elipsinin yarı ekseni o yönde 23, sokak boyunca 8 metre. Yani sokağın hangi tarafında olduğunu bulmak, sokakta ne kadar ilerlediğini bulmaktan zordur. Bu yalnızca bu dizilişe özgü değil. Aynı sokakta 30 uyduyu gökyüzüne rastgele dağıtıp 6000 farklı diziliş denediğimde, dik yöndeki hata %90'dan fazlasında daha büyük çıktı.
+
+**Bütün uyduları aynı yükseklik açısına koy.** "Hepsi 45°'de" düğmesinde 6 uydu var ama çözüm yok. Alıcı, konumuyla birlikte kendi saatinin hatasını da bulmak zorundadır. Uyduların hepsi aynı açıdaysa dikey hata da saat hatası da bütün mesafeleri eşit miktarda değiştirir ve alıcı ikisini ayıramaz. Bir uyduyu tepeye sürükle, çözüm geri gelir.
+
+## Yükseklik neden genelde daha kötü?
+
+Yatayda uydular karşılıklı yönlerde olabilir. Yana kayınca bazı mesafeler uzar, bazıları kısalır; saat hatası ise hepsini aynı yönde değiştirir. Alıcı ikisini kolayca ayırır. Dikeyde bütün uydular üstündedir, çünkü alttakileri Dünya kapatır. Yükselince bütün mesafeler birlikte kısalır ve bu, saat hatasıyla kolayca karışır.
+
+Açık gökyüzü senaryosundaki 9 uydunun 4'ünü hesapta ufkun altına indirince VDOP 1,51'den 0,56'ya düştü ve HDOP'tan küçük oldu. Gerçekte böyle bir seçenek yok.
+
+## DOP neyi görmez?
+
+DOP yalnızca dizilişe bakar. Bütün mesafe hatalarını eşit büyüklükte, ortalaması sıfır ve birbirinden bağımsız sayar. Gerçekte ufka yakın uydunun sinyali atmosferde daha uzun yol alır ve hatası genelde daha büyüktür. Binadan yansıyan sinyal de mesafeyi metrelerce bozabilir. Yani DOP küçükken de konum yanlış olabilir.
+
+## Pratikte ne işe yarar?
+
+1. **Uydu sayısıyla yetinme, HDOP'a da bak.** Tek bir doğru sınır yok, işin ne kadar hata kaldırdığına bağlı.
+2. **Alçak uyduları atarken dikkat et.** Gürültülü olabilirler ama yatay geometriyi en çok onlar tutar. Açık gökyüzünde en alçak üç uyduyu (2, 4, 8) kapat: HDOP 0,89'dan 1,39'a çıkar. Onların yerine en yüksek üç uyduyu (1, 5, 7) kapatırsan yalnızca 0,99 olur.
+3. **Kalman filtresinde R'yi sabit bırakma.** Filtreye GNSS konumu veriyorsan geometri bozulunca R de büyümeli. Yukarıdaki varsayımlarla konumun kovaryansı, `σ²(HᵀH)⁻¹` matrisinin konuma ait 3×3'lük bölümüdür. H'nin her satırında uydudan alıcıya giden birim vektör ve saat için bir 1 bulunur. R'nin yanlış seçilince ne yaptığını [Kalman yazısında](/tr/blog/kalman-q-r/) deneyebilirsin.
+
+Formüllerin tamamı için [Navipedia'nın konum hatası sayfasına](https://gssc.esa.int/navipedia/index.php/Positioning_Error) bakabilirsin.

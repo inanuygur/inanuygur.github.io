@@ -1,0 +1,533 @@
+---
+import type { Locale } from '../i18n/ui';
+import { dopText } from '../i18n/dop-lab';
+import '../styles/lab.css';
+
+const L = dopText[(Astro.currentLocale ?? 'en') as Locale];
+---
+
+<section class="klab dlab hud" data-dlab aria-label={L.label}>
+  <div class="klab-presets">
+    {Object.entries(L.presets).map(([id, label]) => <button type="button" class="pill" data-preset={id}>{label}</button>)}
+    <button type="button" class="pill klab-reseed" data-reseed>{L.reseed}</button>
+  </div>
+
+  <figure class="dlab-sky">
+    <figcaption>{L.skyTitle}</figcaption>
+    <div class="klab-plot" data-plot="sky"></div>
+    <ul class="klab-legend" aria-label={L.legend}>
+      <li><i class="k-dot"></i>{L.status.used}</li>
+      <li><i class="k-dot d-hollow"></i>{L.status.blocked}</li>
+      <li><i class="k-dot d-hollow d-off"></i>{L.status.off}</li>
+    </ul>
+    <button type="button" class="pill" data-add>{L.add}</button>
+    <p class="klab-note" data-note="sky">{L.skyHint}</p>
+  </figure>
+
+  <dl class="klab-tiles">
+    <div><dt>{L.used}</dt><dd class="klab-value" data-tile="used"></dd><dd class="klab-note">{L.usedNote}</dd></div>
+    <div><dt>{L.hdop}</dt><dd class="klab-value" data-tile="hdop"></dd><dd class="klab-note" data-note="hdop"></dd></div>
+    <div><dt>{L.vdop}</dt><dd class="klab-value" data-tile="vdop"></dd><dd class="klab-note" data-note="vdop"></dd></div>
+    <div><dt>{L.critical}</dt><dd class="klab-value" data-tile="critical"></dd><dd class="klab-note" data-note="critical"></dd></div>
+  </dl>
+
+  <figure class="dlab-cloud">
+    <figcaption>{L.cloudTitle}</figcaption>
+    <div class="klab-plot" data-plot="cloud"></div>
+    <ul class="klab-legend" aria-label={L.legend}>
+      <li><i class="k-dot d-fix"></i>{L.fix}</li>
+      <li><i class="d-ring"></i>{L.ellipse}</li>
+      <li><i class="d-plus"></i>{L.truth}</li>
+      <li data-ref><i class="d-ring d-dash"></i>{L.reference}</li>
+    </ul>
+    <p class="klab-note" data-note="cloud" role="status"></p>
+  </figure>
+
+  <form class="klab-controls dlab-controls" autocomplete="off">
+    <label>
+      <span>{L.height} <output data-out="height"></output></span>
+      <input type="range" name="height" min="0" max="80" step="1" />
+    </label>
+    <label>
+      <span>{L.heading} <output data-out="heading"></output></span>
+      <input type="range" name="heading" min="0" max="175" step="5" />
+    </label>
+    <label>
+      <span>{L.sigma} <output data-out="sigma"></output></span>
+      <input type="range" name="sigma" min="0.5" max="15" step="0.5" />
+    </label>
+  </form>
+
+  <figure class="dlab-curve">
+    <figcaption>{L.curveTitle}</figcaption>
+    <div class="klab-plot" data-plot="curve"></div>
+    <p class="klab-note">{L.curveNote}</p>
+  </figure>
+
+  <details data-table>
+    <summary>{L.tableToggle}</summary>
+    <div class="klab-table" tabindex="0" role="region" aria-label={L.tableLabel}>
+      <table>
+        <thead><tr>{L.columns.map((h) => <th>{h}</th>)}</tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </details>
+  <noscript><p>{L.noscript}</p></noscript>
+</section>
+
+<script>
+  import {
+    bestSpot, ellipse95, fixes, fromSky, isBlocked, skyline, solve, toSky, unitNoise, usable,
+    type Geometry, type Satellite, type Street,
+  } from '../lib/dop';
+  import { Plot, formatters, path, ticks } from '../lib/lab-plot';
+  import { dopText } from '../i18n/dop-lab';
+
+  const L = dopText[document.documentElement.lang === 'tr' ? 'tr' : 'en'];
+  const { num, compact } = formatters(L.numberLocale);
+
+  interface State { sats: Satellite[]; street: Street; sigma: number }
+  type Point = [az: number, el: number];
+
+  const OPEN: Point[] = [[15, 62], [60, 25], [100, 48], [150, 18], [185, 55], [225, 30], [265, 72], [300, 22], [345, 38]];
+  const PRESETS: Record<string, { sats: Point[]; height?: number }> = {
+    open: { sats: OPEN },
+    canyon: { sats: OPEN, height: 60 },
+    corner: { sats: [[12, 40], [35, 50], [30, 28], [55, 38], [50, 66], [72, 52], [70, 28], [8, 60]] },
+    four: { sats: [[0, 80], [0, 15], [120, 15], [240, 15]] },
+    ring: { sats: [[0, 45], [60, 45], [120, 45], [180, 45], [240, 45], [300, 45]] },
+  };
+  const TRIALS = 400;
+  const MAX_SATS = 12;
+  const MAX_HEIGHT = 80;
+  const SCALES = [5, 10, 15, 20, 30, 50, 75, 100, 150, 200, 300, 500, 1000, 2000, 5000];
+  const REFERENCE = 10;
+
+  const fromPreset = (id: string): State => {
+    const { sats, height = 0 } = PRESETS[id];
+    return { sats: sats.map(([az, el], i) => ({ id: i + 1, az, el, on: true })), street: { height, heading: 0 }, sigma: 3 };
+  };
+  const dop = (v: number) => (v > 99 ? '>99' : num(v, v < 10 ? 2 : 1));
+  const metres = (v: number) => (v > 999 ? '>999' : num(v, v < 100 ? 1 : 0));
+
+  function svg(host: HTMLElement, label: string, role: string): SVGSVGElement {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    el.setAttribute('role', role);
+    el.setAttribute('aria-label', label);
+    host.append(el);
+    return el;
+  }
+
+  function setup(root: HTMLElement) {
+    const $ = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+    const form = $<HTMLFormElement>('form');
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+    const table = $<HTMLDetailsElement>('[data-table]');
+    const add = $<HTMLButtonElement>('[data-add]');
+    const skyNote = $<HTMLElement>('[data-note="sky"]');
+    const skyHost = $<HTMLElement>('[data-plot="sky"]');
+    const cloudHost = $<HTMLElement>('[data-plot="cloud"]');
+    const sky = svg(skyHost, L.skyLabel, 'group');
+    const cloud = svg(cloudHost, L.cloudTitle, 'img');
+    const skyBack = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const skyFront = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    sky.append(skyBack, skyFront);
+    const curve = new Plot($<HTMLElement>('[data-plot="curve"]'), `${L.curveTitle}. ${L.keyboardHint}`, compact);
+
+    let state = fromPreset('open');
+    let seed = 1;
+    let frame = 0;
+    let scale = 1;
+    let active: number | null = null;
+    const nodes = new Map<number, SVGGElement>();
+    const noise = new Map<number, Float64Array>();
+
+    const status = (s: Satellite) => (!s.on ? 'off' : isBlocked(s, state.street) ? 'blocked' : 'used');
+    const describe = (s: Satellite) => L.satelliteAt(s.id, s.az, s.el, L.status[status(s)]);
+    const noiseOf = (id: number) => {
+      if (!noise.has(id)) noise.set(id, unitNoise(seed, id, TRIALS));
+      return noise.get(id)!;
+    };
+
+    function schedule() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(render);
+    }
+
+    function writeForm() {
+      field('height').value = String(state.street.height);
+      field('heading').value = String(state.street.heading);
+      field('sigma').value = String(state.sigma);
+    }
+
+    function render() {
+      const { street, sigma, sats } = state;
+      const outs = {
+        height: `${street.height}°`,
+        heading: `${street.heading}° ${L.headings[Math.round(street.heading / 45) % 4]}`,
+        sigma: `${num(sigma)} m`,
+      };
+      for (const [name, text] of Object.entries(outs)) {
+        $(`[data-out="${name}"]`).textContent = text;
+        field(name).setAttribute('aria-valuetext', text);
+      }
+      const used = usable(sats, street);
+      const geometry = solve(used);
+      const without = new Map(used.map((s) => [s.id, solve(used.filter((o) => o !== s))]));
+      renderSky();
+      renderTiles(used, geometry, without);
+      renderCloud(used, geometry);
+      renderCurve(geometry);
+      if (table.open) renderTable(without);
+      add.disabled = sats.length >= MAX_SATS;
+    }
+
+    function renderTiles(used: Satellite[], geometry: Geometry | null, without: Map<number, Geometry | null>) {
+      const set = (name: string, value: string, note?: string) => {
+        $(`[data-tile="${name}"]`).textContent = value;
+        if (note !== undefined) $(`[data-note="${name}"]`).textContent = note;
+      };
+      set('used', `${used.length} / ${state.sats.length}`);
+      if (!geometry) {
+        for (const name of ['hdop', 'vdop', 'critical']) set(name, L.none, L.noSolution);
+        return;
+      }
+      set('hdop', dop(geometry.hdop), L.hdopNote(metres(state.sigma * geometry.hdop)));
+      set('vdop', dop(geometry.vdop), L.vdopNote(metres(state.sigma * geometry.vdop)));
+      if (used.length === 4) {
+        set('critical', L.criticalAll, L.criticalNone);
+        return;
+      }
+      const loss = (s: Satellite) => without.get(s.id)?.hdop ?? Infinity;
+      const worst = used.reduce((a, b) => (loss(b) > loss(a) ? b : a));
+      set('critical', L.satellite(worst.id), loss(worst) === Infinity ? L.criticalNone : L.criticalNote(dop(loss(worst))));
+    }
+
+    function renderSky() {
+      const { street, sats } = state;
+      const w = skyHost.clientWidth;
+      const c = w / 2;
+      const R = c - 18;
+      scale = R / 90;
+      const at = (az: number, el: number): [number, number] => {
+        const [x, y] = toSky({ az, el });
+        return [c + x * scale, c - y * scale];
+      };
+      sky.setAttribute('viewBox', `0 0 ${w} ${w}`);
+      sky.setAttribute('height', String(w));
+      const rim = Array.from({ length: 121 }, (_, i): [number, number] => at(i * 3, skyline(i * 3, street)));
+      const walls = street.height
+        ? `<path class="d-wall" fill-rule="evenodd" d="M${c - R} ${c}a${R} ${R} 0 1 0 ${2 * R} 0a${R} ${R} 0 1 0 ${-2 * R} 0Z${path(rim)}Z"/>`
+        : '';
+      const wallText = street.height >= 30
+        ? [90, 270].map((side) => {
+            const [x, y] = at(street.heading + side, street.height * 0.35);
+            return `<text class="k-tick" x="${x}" y="${y + 4}" text-anchor="middle">${L.building}</text>`;
+          }).join('')
+        : '';
+      skyBack.innerHTML =
+        [0, 30, 60].map((el) => `<circle class="${el ? 'k-grid' : 'k-axis'}" cx="${c}" cy="${c}" r="${(90 - el) * scale}" fill="none"/>`).join('') +
+        `<path class="k-grid" d="M${c - R} ${c}H${c + R}M${c} ${c - R}V${c + R}"/>${walls}${wallText}` +
+        [30, 60].map((el) => {
+          const [x, y] = at(128, el);
+          return `<text class="k-tick d-halo" x="${x}" y="${y + 4}" text-anchor="middle">${el}°</text>`;
+        }).join('') +
+        L.compass.map((name, i) => {
+          const a = (i * Math.PI) / 2;
+          return `<text class="k-tick" x="${c + (R + 9) * Math.sin(a)}" y="${c - (R + 9) * Math.cos(a) + 4}" text-anchor="middle">${name}</text>`;
+        }).join('');
+
+      for (const [id, node] of nodes) {
+        if (sats.some((s) => s.id === id)) continue;
+        node.remove();
+        nodes.delete(id);
+      }
+      for (const s of sats) {
+        const node = nodes.get(s.id) ?? createNode(s.id);
+        const [x, y] = at(s.az, s.el);
+        node.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+        node.dataset.status = status(s);
+        node.setAttribute('aria-pressed', String(s.on));
+        node.setAttribute('aria-label', `${describe(s)}. ${L.satelliteKeys}`);
+      }
+      const shown = sats.find((s) => s.id === active);
+      skyNote.textContent = shown ? describe(shown) : L.skyHint;
+    }
+
+    function createNode(id: number): SVGGElement {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      node.setAttribute('class', 'd-sat');
+      node.setAttribute('role', 'button');
+      node.setAttribute('tabindex', '0');
+      node.innerHTML =
+        `<circle class="d-hit" r="20"/><circle class="d-body" r="10"/><path class="d-cross" d="M-7 7L7-7"/><text y="4" text-anchor="middle">${id}</text>`;
+      const sat = () => state.sats.find((s) => s.id === id)!;
+      const show = (on: boolean) => {
+        active = on ? id : null;
+        schedule();
+      };
+      const move = (x: number, y: number) => {
+        Object.assign(sat(), fromSky(x, y));
+        schedule();
+      };
+      const toggle = () => {
+        sat().on = !sat().on;
+        schedule();
+      };
+      let start: { x: number; y: number } | null = null;
+      let moved = false;
+      node.addEventListener('pointerdown', (e) => {
+        if (e.button) return;
+        node.setPointerCapture(e.pointerId);
+        skyFront.append(node);
+        start = { x: e.clientX, y: e.clientY };
+        moved = false;
+        show(true);
+      });
+      node.addEventListener('pointermove', (e) => {
+        if (!start) return;
+        if (!moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 5) return;
+        moved = true;
+        const box = sky.getBoundingClientRect();
+        move((e.clientX - box.left - box.width / 2) / scale, (box.top + box.height / 2 - e.clientY) / scale);
+      });
+      node.addEventListener('pointerup', () => {
+        if (start && !moved) toggle();
+        start = null;
+      });
+      node.addEventListener('pointercancel', () => { start = null; });
+      node.addEventListener('pointerenter', () => show(true));
+      node.addEventListener('pointerleave', () => { if (!start) show(false); });
+      node.addEventListener('focus', () => show(true));
+      node.addEventListener('blur', () => show(false));
+      node.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+      node.addEventListener('keydown', (e) => {
+        const step = { ArrowLeft: [-3, 0], ArrowRight: [3, 0], ArrowUp: [0, 3], ArrowDown: [0, -3] }[e.key];
+        if (step) {
+          const [x, y] = toSky(sat());
+          move(x + step[0], y + step[1]);
+        } else if (e.key === 'Enter' || e.key === ' ') {
+          toggle();
+        } else {
+          return;
+        }
+        e.preventDefault();
+      });
+      skyFront.append(node);
+      nodes.set(id, node);
+      return node;
+    }
+
+    function renderCloud(used: Satellite[], geometry: Geometry | null) {
+      const w = cloudHost.clientWidth;
+      const [axis, gap, strip, foot] = [34, 12, 62, 22];
+      const side = w - axis - gap - strip - 1;
+      const h = side + foot + 6;
+      const note = $('[data-note="cloud"]');
+      cloud.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      cloud.setAttribute('height', String(h));
+      const top = 6;
+      const frameBox = (x: number, width: number) => `<rect class="k-axis" fill="none" x="${x}" y="${top}" width="${width}" height="${side}"/>`;
+      const sx = axis + side + gap;
+      const labels =
+        `<text class="k-tick" x="${axis + side / 2}" y="${h - 5}" text-anchor="middle">${L.horizontal}</text>` +
+        `<text class="k-tick" x="${sx + strip / 2}" y="${h - 5}" text-anchor="middle">${L.vertical}</text>`;
+      if (!geometry) {
+        cloud.innerHTML = frameBox(axis, side) + frameBox(sx, strip) + labels +
+          `<text class="d-empty" x="${axis + side / 2}" y="${top + side / 2}" text-anchor="middle">${L.noSolution}</text>`;
+        note.textContent = used.length < 4 ? L.tooFew(used.length) : L.singular;
+        return;
+      }
+      const { sigma } = state;
+      const ell = ellipse95(geometry.q, sigma);
+      const up = 1.96 * sigma * geometry.vdop;
+      const lim = SCALES.find((s) => s >= 1.35 * Math.max(ell.major, up)) ?? 1.35 * Math.max(ell.major, up);
+      const px = side / (2 * lim);
+      const cx = axis + side / 2;
+      const cy = top + side / 2;
+      const cloudPoints = fixes(geometry, used.map((s) => noiseOf(s.id)), sigma);
+      const grid = ticks(-lim, lim, 5).filter((v) => Math.abs(v) < lim * 0.999).map((v) =>
+        `<path class="k-grid" d="M${axis} ${cy - v * px}h${side}M${cx + v * px} ${top}v${side}M${sx} ${cy - v * px}h${strip}"/>` +
+        `<text class="k-tick" x="${axis - 5}" y="${cy - v * px + 4}" text-anchor="end">${v.toLocaleString(L.numberLocale)}</text>`).join('');
+      // Ten paths of round dots redraw far faster than 800 circles while a satellite is dragged.
+      const layers = Array.from({ length: 10 }, () => '');
+      cloudPoints.forEach(([e, n, u], i) => {
+        const jitter = sx + 8 + ((i * 0.618034) % 1) * (strip - 16);
+        layers[i % 10] += `M${(cx + e * px).toFixed(1)} ${(cy - n * px).toFixed(1)}h0M${jitter.toFixed(1)} ${(cy - u * px).toFixed(1)}h0`;
+      });
+      const dots = layers.map((d) => `<path d="${d}"/>`).join('');
+      const reference = `<circle class="d-ref" cx="${cx}" cy="${cy}" r="${REFERENCE * px}"/>`;
+      $<HTMLElement>('[data-ref]').hidden = REFERENCE > lim;
+      cloud.innerHTML =
+        `<clipPath id="dlab-clip"><rect x="${axis}" y="${top}" width="${side}" height="${side}"/><rect x="${sx}" y="${top}" width="${strip}" height="${side}"/></clipPath>` +
+        `${grid}<g clip-path="url(#dlab-clip)"><g class="d-fixes">${dots}</g>${reference}` +
+        `<ellipse class="d-ellipse" cx="0" cy="0" rx="${ell.major * px}" ry="${ell.minor * px}" transform="translate(${cx} ${cy}) rotate(${-ell.angle})"/>` +
+        `<path class="d-ellipse" d="M${sx + 14} ${cy - up * px}h${strip - 28}M${sx + 14} ${cy + up * px}h${strip - 28}M${sx + strip / 2} ${cy - up * px}V${cy + up * px}"/>` +
+        `<path class="d-truth" d="M${cx - 7} ${cy}h14M${cx} ${cy - 7}v14M${sx + strip / 2 - 7} ${cy}h14"/></g>` +
+        frameBox(axis, side) + frameBox(sx, strip) + labels;
+      note.textContent = L.cloudNote(metres(ell.major), metres(ell.minor), metres(up));
+    }
+
+    function renderCurve(geometry: Geometry | null) {
+      const { street, sats } = state;
+      const values = Array.from({ length: MAX_HEIGHT + 1 }, (_, height) =>
+        solve(usable(sats, { ...street, height }))?.hdop ?? null);
+      const finite = values.filter((v) => v !== null);
+      const top = Math.max(2, Math.min(12, 1.15 * Math.max(0, ...finite)));
+      const runs: { from: number; to: number; v: number | null }[] = [];
+      values.forEach((v, i) => {
+        const last = runs.at(-1);
+        if (last && last.v === v) last.to = i + 1;
+        else runs.push({ from: i, to: i + 1, v });
+      });
+      const end = (i: number) => Math.min(MAX_HEIGHT, i);
+      curve.draw({
+        height: 190, x: [-1.5, MAX_HEIGHT], y: [0, top], xTicks: [0, 20, 40, 60, 80], yTicks: ticks(0, top, 5),
+        count: MAX_HEIGHT + 1, xAt: (i) => i,
+        title: (i) => L.curveAt(i),
+        rows: (i) => [
+          { key: 'k-line k-filter', name: 'HDOP', value: values[i] === null ? L.noSolution : dop(values[i]) },
+          { key: 'k-dot', name: L.used.toLocaleLowerCase(L.numberLocale), value: String(usable(sats, { ...street, height: i }).length) },
+        ],
+        body: (X, Y, box) => {
+          const holes = runs.filter((r) => r.v === null).map((r) => {
+            const width = X(end(r.to)) - X(r.from);
+            return `<rect class="k-outage" x="${X(r.from)}" y="${box.t}" width="${width}" height="${box.b - box.t}"/>` +
+              (width > 64 ? `<text class="k-tick" x="${X(r.from) + width / 2}" y="${box.t + 16}" text-anchor="middle">${L.noSolution}</text>` : '');
+          }).join('');
+          let d = '';
+          let above = '';
+          let labelled = false;
+          runs.forEach((r, i) => {
+            if (r.v === null) return;
+            const [from, to] = [X(r.from), X(end(r.to))];
+            const joined = i > 0 && runs[i - 1].v !== null;
+            const off = r.v > top;
+            d += `${joined ? 'L' : 'M'}${from.toFixed(1)} ${Y(Math.min(r.v, top)).toFixed(1)}${off ? 'M' : 'L'}${to.toFixed(1)} ${Y(Math.min(r.v, top)).toFixed(1)}`;
+            if (!off) return;
+            above += `<path class="k-filterline d-above" d="M${from} ${box.t + 1}H${to}"/>`;
+            if (!labelled) above += `<text class="k-tick" x="${from + 4}" y="${box.t + 16}">>${compact(top)}</text>`;
+            labelled = true;
+          });
+          const here = geometry ? `<circle class="k-here" cx="${X(street.height)}" cy="${Y(Math.min(top, geometry.hdop))}" r="5"/>` : '';
+          return `${holes}<path class="k-filterline" d="${d}"/>${above}${here}`;
+        },
+        pick: (i) => {
+          state.street.height = i;
+          writeForm();
+          schedule();
+        },
+      });
+    }
+
+    function renderTable(without: Map<number, Geometry | null>) {
+      table.querySelector('tbody')!.replaceChildren(...state.sats.map((s) => {
+        const tr = document.createElement('tr');
+        const loss = without.has(s.id) ? without.get(s.id) : undefined;
+        const cells = [String(s.id), `${s.az}°`, `${s.el}°`, L.status[status(s)], loss === undefined ? '' : loss ? dop(loss.hdop) : L.noSolution];
+        for (const text of cells) tr.insertCell().textContent = text;
+        return tr;
+      }));
+    }
+
+    form.addEventListener('input', () => {
+      state.street = { height: Number(field('height').value), heading: Number(field('heading').value) };
+      state.sigma = Number(field('sigma').value);
+      schedule();
+    });
+    form.addEventListener('submit', (e) => e.preventDefault());
+    table.addEventListener('toggle', schedule);
+    $('[data-reseed]').addEventListener('click', () => {
+      seed++;
+      noise.clear();
+      schedule();
+    });
+    add.addEventListener('click', () => {
+      const id = Math.max(0, ...state.sats.map((s) => s.id)) + 1;
+      state.sats.push({ id, ...bestSpot(usable(state.sats, state.street), state.street, state.sats), on: true });
+      active = id;
+      schedule();
+    });
+    root.querySelectorAll<HTMLElement>('[data-preset]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state = fromPreset(button.dataset.preset!);
+        active = null;
+        writeForm();
+        schedule();
+      });
+    });
+    writeForm();
+    let width = 0;
+    new ResizeObserver(() => {
+      if (root.clientWidth === width) return;
+      width = root.clientWidth;
+      schedule();
+    }).observe(root);
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-dlab]').forEach(setup);
+</script>
+
+<style is:global>
+  .dlab {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'presets' 'sky' 'tiles' 'cloud' 'controls' 'curve' 'table';
+    gap: 1.3rem 2.2rem;
+  }
+  .dlab > * { min-width: 0; }
+  .dlab > .klab-presets { grid-area: presets; margin: 0; }
+  .dlab > .klab-tiles { grid-area: tiles; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+  .dlab > figure { margin: 0; }
+  .dlab > .dlab-sky { grid-area: sky; }
+  .dlab > .dlab-cloud { grid-area: cloud; }
+  .dlab > .dlab-curve { grid-area: curve; }
+  .dlab > .dlab-controls { grid-area: controls; }
+  .dlab > details { grid-area: table; }
+  .dlab [data-plot='sky'], .dlab [data-plot='cloud'] { max-width: 430px; }
+  .dlab [data-plot='curve'] svg { cursor: pointer; }
+  .dlab .klab-legend { margin: 0.5rem 0 0; }
+  .dlab [data-add] { margin: 0.7rem 0 0.4rem; letter-spacing: 0; }
+  .dlab [data-add]:disabled { opacity: 0.5; cursor: default; }
+  .dlab [data-note='sky'] { min-height: 2.8em; }
+  @media (min-width: 760px) {
+    .dlab {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas: 'presets presets' 'tiles tiles' 'sky cloud' 'controls curve' 'table table';
+    }
+  }
+  @media (min-width: 900px) {
+    .dlab > .klab-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (max-width: 374px) {
+    .dlab > .klab-tiles { grid-template-columns: 1fr; }
+  }
+
+  .d-wall { fill: color-mix(in srgb, var(--faint) 26%, transparent); }
+  .d-sat { cursor: grab; touch-action: none; outline: none; }
+  .d-sat:active { cursor: grabbing; }
+  .d-hit { fill: transparent; }
+  .d-body { fill: var(--k-measure); stroke: var(--bg); stroke-width: 2; }
+  .d-sat text { fill: var(--bg); font-family: var(--font); font-size: 12px; font-weight: 600; pointer-events: none; user-select: none; }
+  .d-cross { display: none; stroke: var(--muted); stroke-width: 1.5; }
+  .d-sat:not([data-status='used']) .d-body { fill: var(--bg); stroke: var(--faint); stroke-width: 1.5; }
+  .d-sat:not([data-status='used']) text { fill: var(--muted); }
+  .d-sat[data-status='off'] .d-cross { display: inline; }
+  .d-sat:focus-visible .d-body { stroke: var(--focus); stroke-width: 3; }
+  .d-hollow { background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--faint); }
+  .d-off { background: linear-gradient(135deg, var(--bg) 42%, var(--muted) 42% 58%, var(--bg) 58%); }
+
+  .d-fixes { stroke: var(--k-filter); stroke-opacity: 0.35; stroke-width: 4; stroke-linecap: round; }
+  .d-fix { background: color-mix(in srgb, var(--k-filter) 55%, transparent); }
+  .d-ellipse { fill: none; stroke: var(--k-filter); stroke-width: 2; }
+  .d-ring { display: inline-block; width: 16px; height: 10px; border: 2px solid var(--k-filter); border-radius: 50%; }
+  .d-ref { fill: none; stroke: var(--text); stroke-width: 1; stroke-dasharray: 4 4; }
+  .d-dash { width: 12px; height: 12px; border: 1px dashed var(--text); }
+  .klab-legend li[hidden] { display: none; }
+  .d-halo { paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; }
+  .d-truth { stroke: var(--text); stroke-width: 2; }
+  .d-plus { display: inline-block; width: 11px; height: 11px; background: linear-gradient(var(--text), var(--text)) center / 100% 2px no-repeat, linear-gradient(var(--text), var(--text)) center / 2px 100% no-repeat; }
+  .d-above { stroke-width: 3; stroke-dasharray: 3 3; }
+  .d-empty { fill: var(--muted); font-family: var(--font); font-size: 15px; }
+</style>

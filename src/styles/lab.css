@@ -1,0 +1,130 @@
+.klab {
+  --k-filter: var(--accent);
+  --k-measure: #c2570c;
+  --k-warn: #b45309;
+  margin-block: 2rem;
+  padding: 1.4rem;
+  background-color: var(--surface);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+:root[data-theme='dark'] .klab { --k-measure: #d9822b; --k-warn: #ffd166; }
+@media (min-width: 1000px) {
+  .klab { width: min(1040px, 100vw - 4rem); margin-inline: calc(50% - min(1040px, 100vw - 4rem) / 2); }
+  .klab-grid { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 1.75rem; }
+}
+
+.klab-presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.2rem; }
+.klab-presets .pill { letter-spacing: 0; }
+.klab-reseed { border-style: dashed; }
+
+.klab-controls { display: grid; gap: 1.25rem; align-content: start; }
+.klab fieldset { display: grid; align-content: start; gap: 0.85rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.klab legend { padding: 0; margin-bottom: 0.7rem; font-family: var(--mono); font-size: 0.8rem; font-weight: 500; color: var(--text); }
+.klab label { display: grid; gap: 0.3rem; color: var(--muted); }
+.klab label > span { display: block; }
+.klab output { float: right; font-family: var(--mono); font-size: 0.85rem; color: var(--text); }
+.klab sub { line-height: 0; }
+.klab input[type='range'] { width: 100%; height: 1.5rem; margin: 0; accent-color: var(--accent); }
+.klab select {
+  width: 100%;
+  padding: 0.45rem 0.5rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.klab-results { min-width: 0; }
+.klab-tiles { display: grid; grid-template-columns: 1fr 1.25fr 1fr 1.15fr; gap: 1rem; margin: 0 0 1.1rem; }
+.klab-tiles > div { min-width: 0; white-space: nowrap; }
+.klab-tiles dt { font-size: 0.82rem; color: var(--muted); }
+.klab-tiles dd { margin: 0; }
+.klab-value { font-size: 1.5rem; font-weight: 600; line-height: 1.3; color: var(--text); }
+.klab-note { margin: 0.2rem 0 0; font-size: 0.8rem; line-height: 1.4; color: var(--muted); }
+.klab-verdict { font-size: 0.8rem; color: var(--muted); }
+.klab-verdict::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 0.35rem 0 0.2rem;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.klab-verdict:not([data-verdict='ok'])::before { background: var(--k-warn); border-radius: 1px; transform: rotate(45deg); }
+
+.klab-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; margin: 0 0 0.9rem; padding: 0; list-style: none; font-size: 0.85rem; color: var(--muted); }
+.klab-legend li { display: flex; align-items: center; gap: 0.4rem; margin: 0; }
+.k-line { display: inline-block; width: 16px; height: 2px; background: var(--k-filter); }
+.k-line.k-truth { background: var(--text); }
+.k-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--k-measure); }
+.k-band { display: inline-block; width: 16px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--k-filter) 22%, transparent); }
+
+.klab figure { min-width: 0; margin: 0 0 1.1rem; }
+.klab figcaption { margin-bottom: 0.3rem; font-weight: 500; color: var(--text); }
+.klab-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.klab-plot { position: relative; }
+.klab-plot svg { display: block; width: 100%; touch-action: pan-y; }
+.klab [data-plot='tuning'] svg { cursor: pointer; }
+.k-grid { stroke: var(--border); stroke-width: 1; }
+.k-axis, .k-cross { stroke: var(--faint); stroke-width: 1; }
+.k-cross { pointer-events: none; }
+.k-tick { fill: var(--muted); font-family: var(--font); font-size: 12px; font-variant-numeric: tabular-nums; }
+.k-truthline, .k-filterline { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.k-truthline { stroke: var(--text); }
+.k-filterline { stroke: var(--k-filter); }
+.k-bandfill { fill: color-mix(in srgb, var(--k-filter) 18%, transparent); }
+.k-dots { fill: var(--k-measure); fill-opacity: 0.8; }
+.k-outage { fill: color-mix(in srgb, var(--faint) 16%, transparent); }
+.k-density { fill: color-mix(in srgb, var(--k-measure) 28%, transparent); stroke: var(--k-measure); stroke-width: 1.5; }
+.k-rug { stroke: var(--k-measure); stroke-opacity: 0.6; }
+.k-here { fill: var(--k-filter); stroke: var(--bg); stroke-width: 2; }
+.k-best { fill: var(--bg); stroke: var(--text); stroke-width: 2; }
+
+.klab-tip {
+  position: absolute;
+  top: 4px;
+  z-index: 2;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  pointer-events: none;
+}
+.klab-tip p { display: flex; align-items: center; gap: 0.4rem; margin: 0; }
+.klab-tip strong { color: var(--text); font-weight: 600; }
+
+.klab summary { cursor: pointer; color: var(--muted); }
+.klab-table { max-height: 260px; margin-top: 0.6rem; overflow: auto; }
+.klab-table table { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.klab-table th, .klab-table td { padding: 0.25rem 0.5rem; text-align: right; border-bottom: 1px solid var(--border); }
+.klab-table th { position: sticky; top: 0; background: var(--surface-2); font-weight: 500; }
+
+/* Error plot right above the sliders, so both fit on one phone screen. */
+@media (max-width: 999px) {
+  .klab-grid { display: flex; flex-direction: column; }
+  .klab-results { display: contents; }
+  .klab-grid > *, .klab-results > * { order: 5; }
+  .klab-results > .klab-legend { order: 1; }
+  .klab-results > .klab-error { order: 2; }
+  .klab-grid > .klab-controls { order: 3; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 1.4rem; }
+  .klab-results > .klab-tiles { order: 4; }
+}
+@media (max-width: 1099px) {
+  .klab-tiles { grid-template-columns: 1fr 1.25fr; }
+}
+@media (max-width: 600px) {
+  .klab { padding: 1.1rem 0.9rem; }
+  .klab-grid > .klab-controls, .klab-pair { grid-template-columns: minmax(0, 1fr); }
+  .klab-controls fieldset:last-child { order: -1; }
+  .klab-tiles { gap: 0.9rem; }
+  .klab-value { font-size: 1.3rem; }
+}
+@media (max-width: 374px) {
+  .klab-tiles { grid-template-columns: 1fr; }
+}
