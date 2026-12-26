@@ -1,0 +1,281 @@
+---
+title: Is the difficulty in the graph or in the drawing?
+date: 2026-12-25
+description: I took a question from a lecture on planar graphs and followed it with Claude through six fields, from RNA to Celtic knots. Drag the vertices, draw arcs and read the notes.
+tags: [Graph theory, Planarity, Notes]
+lang: en
+draft: false
+---
+
+import PlanarLab from '../../../components/PlanarLab.astro';
+import ArcLab from '../../../components/ArcLab.astro';
+import CrossingsJourney from '../../../components/CrossingsJourney.astro';
+import CrossingsFields from '../../../components/CrossingsFields.astro';
+import CrossingsParams from '../../../components/CrossingsParams.astro';
+
+On 18 December, the BLG 549E (Graph Theory and Algorithms) course I took at ITU covered planar graphs. I got stuck at one point. Whether a graph can be drawn without crossings can be decided in linear time. But if you ask "is there a drawing in which every edge is crossed at most once?", the problem becomes NP-complete. Why does allowing a single crossing make such a difference?
+
+The same day I started talking about this question with Claude. The conversation lasted a few hours and stretched from graph theory to RNA, linguistics, origami and Celtic art. This post is the notes of that conversation, of my questions and of the checks I did afterwards. There is no new theorem in it. There is a map: which field has run into the same problem, how it solved it and what we can carry over.
+
+<CrossingsJourney />
+
+<h2 id="ders">What I saw in the course</h2>
+
+- A **planar graph** is a graph that can be drawn in the plane so that edges meet only at their endpoints. This is a property of the graph. A particular crossing-free drawing is called a plane graph; that is a property of the drawing.
+- **Euler's formula:** in a connected plane graph, `n − m + f = 2`. From this, a simple planar graph with at least three vertices has `m ≤ 3n − 6`, and one without triangles has `m ≤ 2n − 4`.
+- K₅ has 10 edges and breaks the limit of 9, K₃,₃ has 9 edges and breaks the limit of 8; neither is planar. By the theorems of **Kuratowski** and **Wagner**, these two are the only reason for not being planar.
+- **Hopcroft–Tarjan** and **Boyer–Myrvold** test planarity in O(n) time.
+- A **k-planar graph** is a graph that has a drawing in which every edge is crossed at most k times. A 1-planar graph has `m ≤ 4n − 8`. K₅ and K₆ are 1-planar, K₇ is not. Testing 1-planarity, however, is NP-complete.
+
+Put the last two items side by side and the question comes up on its own.
+
+Try it yourself below. Drag the vertices and watch two numbers: the total number of crossings in the drawing and the number of crossings on the most crossed edge. The smallest value of the first over all drawings is the **crossing number** (cr). That of the second is the **local crossing number** (lcr). A graph is k-planar if lcr ≤ k.
+
+<PlanarLab />
+
+## Try it
+
+**Untangle the prism.** There are 6 crossings at the start. Put one triangle inside the other and they drop to zero.
+
+**Try to get K₃,₃ down to zero.** You cannot, at least one crossing remains. The edge limit does not catch this, because the number of edges stays below it. Kuratowski does.
+
+**Open the Petersen graph.** The familiar drawing from the course has 5 crossings. You can get down to 2. We had seen in the course that the Petersen graph contains K₅ not as a subgraph but as a minor.
+
+**Look at K₇.** It has 21 edges, while the 1-planar limit is 4·7 − 8 = 20. So there is no drawing in which every edge is crossed at most once. We know this without looking at any drawing, just by counting.
+
+Why the two numbers are kept apart matters at the end of the post. One is the total of all crossings, the other is the worst edge, that is, a maximum.
+
+<h2 id="izomorfizm">First question: does planarity help with isomorphism?</h2>
+
+My first question was whether planarity and isomorphism could be combined. They can. Planarity is preserved under isomorphism: if one of two isomorphic graphs is planar, so is the other. This gives a test for ruling things out.
+
+<div class="cx-table">
+
+|                 | K₃,₃    | Triangular prism |
+| --------------- | ------- | ---------------- |
+| Vertices        | 6       | 6                |
+| Edges           | 9       | 9                |
+| Degrees         | all 3   | all 3            |
+| Planar?         | no      | yes              |
+
+</div>
+
+The numbers are the same, but one is planar and the other is not. So they are not isomorphic. Both are in the drawing above, try it yourself.
+
+Then I asked what I really wanted to know. No polynomial-time algorithm is known for general graph isomorphism. Planarity is tested in linear time. Can't we use the easy one to solve the hard one?
+
+The answer is no, but it is half a no. Planarity is a one-bit filter: if both graphs are planar, the question stays open. On the other hand, if both graphs are planar, isomorphism is solved in linear time (Hopcroft and Wong, 1974). So planarity is not a tool that solves the hard problem, it is a precondition that makes the problem easier.
+
+<h2 id="sezgi">My intuition: could the difficulty be in the representation?</h2>
+
+In between, I talked with Claude by voice and an idea took shape in my head. The same object has good and bad representations. If you can draw a graph without crossings, you have a good representation and many problems get easier. As the crossings pile up, it gets harder. Maybe part of the difficulty is not in the graph itself but in how we show it.
+
+I also had a practical idea: delete the crossing edges, draw the planar graph that remains, then add the deleted ones back. In graph drawing this has a name: planarization. It works, but it does not guarantee the best result.
+
+Then we decided to check whether the same pattern exists in other fields.
+
+<h2 id="alanlar">The same pattern, six fields</h2>
+
+Every field has the same three layers: an object, a representation of it, and the part that makes the work hard in that representation. The difficulty is often in the same place too. Local rules are easy, making the whole consistent is hard.
+
+<CrossingsFields />
+
+The "Note" lines on the cards come from going back to the sources after the conversation.
+
+<h2 id="rna">RNA: crossings are not the only measure</h2>
+
+The closest match came from RNA. If you line up the bases of an RNA strand on a straight line and join the paired bases with arcs, two crossing arcs mean a **pseudoknot**. If there are no crossings, the structure is nested and the most stable one is found by dynamic programming in O(n³) time (Nussinov, Zuker). Allow arbitrary pseudoknots and, with the loop-based energy models used in practice, the problem becomes NP-hard ([Lyngsø and Pedersen, 2000](https://doi.org/10.1089/106652700750050862)). Sound familiar?
+
+The move RNA researchers made is interesting: besides counting crossings, they classified structures by **genus** (Bon, Vernizzi, Orland and Zee, 2008). If you shrink the backbone to a single point, every arc turns into a loop at that point. The genus of the simplest surface that can carry these loops without crossings is the genus of the structure. Nested structures have genus 0, the simplest pseudoknots genus 1.
+
+<ArcLab />
+
+**Open the long pseudoknot.** There are 25 crossings but the genus is 1. Two helices pass through each other. However many base pairs long the helices are, the topology stays the same.
+
+**Open the two pseudoknots side by side.** 8 crossings, genus 2. Fewer crossings, more complex topology. The crossing number and the genus measure different things.
+
+**Draw your own.** Pick a base, then click another one. Add a new arc inside the hairpin and the genus does not change. Add an arc that cuts the hairpin from outside and the genus goes up to 1.
+
+There is one more thing on the RNA side: a **ladder of classes**. Starting from pseudoknot-free structures, a chain of inclusions has been proved for five growing classes: PKF ⊂ L&P ⊂ D&P ⊂ A&U ⊂ R&E. There is a polynomial-time algorithm at every step. The algorithm for the widest class (Rivas and Eddy) takes O(n⁶) time. pknotsRG, which in practice works with a narrower class, found the same pseudoknots in its authors' practical tests and can handle much longer sequences.
+
+<aside class="cx-note">
+<strong>Checked later</strong>
+
+The reason genus is easy to compute for RNA is the backbone. The order of the bases is fixed, so the embedding is fixed too, and you count the genus directly with Euler's formula as above. The genus of a graph, however, is the smallest value over all embeddings, and finding it is NP-hard (Thomassen, 1989). So the bridge "RNA moved to genus, let us move too" is not as easy as it looks.
+
+The conversation also said that my "delete, then add back" idea had been found independently in RNA (KnotFold, 2024). KnotFold does not work that way. It removes the nesting constraint altogether and selects the structure with a minimum-cost flow problem. The reason it stays polynomial is that it defines the energy pairwise, over base pairs. The lesson from this is: in RNA, the difficulty comes not from the crossings but from the loop-based energy model.
+
+It was also said that "nature solves this problem in milliseconds". This is wrong. RNA often folds not into the most stable structure but into the one it can reach kinetically. Nature is not solving the hard problem; natural RNAs stay at low genus.
+</aside>
+
+<h2 id="merdiven">Graphs have a ladder, but no algorithm</h2>
+
+The graph-side counterpart of the ladder in RNA is a research area called **beyond planarity**. Its steps restrict crossings in different ways: k-planar, k-quasi-planar (no k edges that cross pairwise), fan-planar, k-gap-planar, RAC (crossings at right angles). The inclusions are proved as well; for example, for k ≥ 2 every simple k-planar graph is also simple (k+1)-quasi-planar ([Angelini et al., 2020](https://arxiv.org/abs/1909.00223)).
+
+The steps have a numerical signature: the largest number of edges they can have.
+
+<div class="cx-table">
+
+| Class            | Maximum edges |
+| ---------------- | ------------- |
+| planar           | 3n − 6        |
+| 1-planar         | 4n − 8        |
+| 2-planar         | 5n − 10       |
+| fan-planar       | 5n − 10       |
+| 3-planar         | 5.5n − 11     |
+| 4-planar         | 6n − 12       |
+| 3-quasi-planar (simple drawings) | 6.5n − 20 |
+
+</div>
+
+A graph whose number of edges exceeds the limit cannot be in that class; there is no need to look at a drawing. This is exactly what we did for K₇ in the course.
+
+But here the roads part from RNA. In RNA, every step brought an algorithm. In graphs, every step brings only a name. Recognising 1-planar, fan-planar and 1-gap-planar graphs is NP-complete. For RAC graphs it is ∃ℝ-complete, so possibly harder still ([Schaefer, 2023](https://doi.org/10.7155/jgaa.00646)). k-planarity is also NP-complete for every k ≥ 1 (Urschel and Wellens, 2021). There is a structural reason for this too: for k ≥ 1, k-planar graphs are not closed under minors. The structure that makes Wagner's theorem possible is missing here, so a finite list of forbidden minors cannot be expected either.
+
+Where does the difference come from? In RNA the vertices are ordered along a line, and every polynomial algorithm uses this order. A general graph has no such order. If you impose one artificially, what you get is called a **book embedding**: the vertices on the spine of a book, the edges on its pages. An RNA arc diagram without pseudoknots is a one-page book; so is a dependency tree without crossings.
+
+<aside class="cx-note">
+<strong>Checked later</strong>
+
+The conversation produced a hypothesis that "whether the ladder is algorithmic depends on the vertex order". On its own it is not true. Even with a fixed vertex order, splitting the edges over two pages so that crossings are minimised is NP-hard (Masuda et al.). What makes RNA easy is that the order comes together with a narrow class of structures and dynamic programming over intervals.
+
+In the conversation the 3-planar limit appeared as 5.5n − 20. The correct value is 5.5n − 11, and this limit is reached only in non-simple drawings. It was also said that k-planarity "has not been proved NP-complete for k ≥ 2". That comes from a source dated 2020; since 2021 it has been proved for every k ≥ 1.
+</aside>
+
+<h2 id="cins">Genus and crossings do not measure the same thing</h2>
+
+The move in RNA has a counterpart in graph theory too. Mohar defined the **genus crossing number** for drawings in which edges need not be simple curves and crossings at the same point count once. This number is a topological invariant: it does not change when you subdivide edges, and it is monotone under minors. For every nonplanar graph it equals the non-orientable genus of the graph. So counting crossings in these drawings is another way of counting genus.
+
+So do the ordinary crossing number and the genus measure the same thing? No. The product of two cycles, C_r × C_s, sits on the torus without crossings, so its genus is 1. Draw it in the plane and the crossing number grows without bound as r and s grow. There are more extreme examples too: in some graphs of genus 1, the crossing number reaches the order of the square of the number of edges (Pach and Tóth).
+
+But this gap is not random. If both the genus and the maximum degree are bounded, the crossing number stays linear in the number of vertices (Pach and Tóth; Djidjev and Vrťo). All the bad examples contain vertices of very high degree. Genus does not see the degree, and the difficulty hides exactly there.
+
+Here my intuition became clearer: **the representation does not remove the difficulty, it chooses which parameter the difficulty is loaded onto.**
+
+<aside class="cx-note">
+<strong>Checked later</strong>
+
+The conversation said that "genus is easier to compute than the crossing number". It is not. Both are NP-hard when the parameter is part of the input: the crossing number by Garey and Johnson (1983), genus by Thomassen (1989). Both are solved in linear time when the parameter is fixed: genus by Mohar (1999), the crossing number by Kawarabayashi and Reed (2007), after a quadratic algorithm by Grohe. By this measure there is no gap between them.
+</aside>
+
+<h2 id="parametreler">Which parameter saves us?</h2>
+
+When you face an NP-complete problem, one thing to try is to fix a structural parameter of the graph. Is there an algorithm that runs fast when that parameter is small? This is called parameterized complexity. The most recent table for k-planarity is in the paper by Gima, Kobayashi and Okada published at GD 2025:
+
+<CrossingsParams />
+
+Two results are especially instructive.
+
+**The ladder collapses to a single step.** Subdivide every edge of the graph k − 1 times, that is, put k − 1 new vertices of degree 2 on each edge. If the new graph is 1-planar, the old one is k-planar, and the converse holds too. In short, lcr(G) ≤ k if and only if lcr(G_k) ≤ 1. The whole k-planarity hierarchy reduces to 1-planarity.
+
+**But it is not free.** Subdivision preserves the feedback edge number but can increase the vertex cover number. The table is consistent with this. With respect to feedback edge set the problem is easy whatever k is, while the known result for vertex cover also needs k as a parameter. The difficulty did not vanish, it moved from one parameter to another. This is the measurable form of my intuition.
+
+The door to approximation is closed too. Unless P = NP, lcr cannot be approximated in polynomial time within any constant factor, even when the feedback vertex set is 2.
+
+<h2 id="toplam-maksimum">Total or maximum?</h2>
+
+The last two rows of the table are the most interesting ones to me. The crossing number is FPT with respect to vertex cover (Hliněný and Sankaran, 2019). When k is part of the input, the same is not known for k-planarity. The paper says that the method cannot be applied directly to k-planarity and that new ideas are needed. Go back to the drawing above and the difference shows: the crossing number is the total of all crossings, the local crossing number is the crossings of the worst edge. One is a total, the other a maximum.
+
+At this point in the conversation I asked once more for my own method: wherever you get stuck, ask other fields. The asymmetry between total and maximum exists in other fields too:
+
+- **Fair division:** when values are additive, maximising total welfare is easy, since each item goes to whoever values it most. Approximating the allocation that is best for the worst-off person within any factor smaller than 2 is NP-hard ([Bezáková and Dani, 2005](https://doi.org/10.1145/1120680.1120683)).
+- **Disjoint paths:** minimising the total length of two disjoint paths takes polynomial time ([Suurballe, 1974](https://doi.org/10.1002/net.3230040204)). Minimising the longer one is strongly NP-complete ([Li, McCormick and Simchi-Levi, 1990](https://doi.org/10.1016/0166-218X(90)90024-7)).
+
+In a total, local errors can balance each other out. In a maximum, a single bad element spoils the whole solution.
+
+<aside class="cx-note">
+<strong>Checked later</strong>
+
+This is a tendency, not a law. Every minimum spanning tree also minimises its heaviest edge. The bottleneck path is as easy as the shortest path. The makespan problem in machine scheduling (P||Cmax) has a polynomial approximation for every fixed error margin (a PTAS). In k-cut, the total and the maximum version are both W[1]-hard with respect to k, and both have a parameterized approximation scheme ([Chandrasekaran and Wang, 2021](https://arxiv.org/abs/2011.03454)). So we cannot guess the answer to the vertex cover question by saying "a maximum objective is hard".
+</aside>
+
+<h2 id="indirgeme">Reducing to a common problem</h2>
+
+Then I said what really mattered to me: being able to reduce a hard problem to a common problem that many people work on is always promising.
+
+There is a question of direction here. If you could reduce a hard problem to a truly easy one, the problem would not be hard. The right targets are problems that are just as hard but have a large body of engineering behind them: SAT and integer linear programming (ILP). A problem being in NP says exactly this: you can reduce it to SAT.
+
+The field did this in 2025:
+
+- **OOPS** (Optimized One-Planarity Solver, Pupyrev, GD 2025) encodes 1-planarity as a SAT instance and solves it with modern SAT solvers. The same work also uses this solver to search for the smallest examples that are not 1-planar in several graph families.
+- At the same conference, [Fink et al.](https://doi.org/10.4230/LIPIcs.GD.2025.4) sped up backtracking with new branching and pruning rules.
+- According to the same paper, the previous solver stayed around 30 vertices.
+
+The whole chain: k-planarity to 1-planarity by subdivision, 1-planarity to SAT by the encoding in OOPS, and SAT to industrial solvers. As far as we looked, the existing solvers focus on 1-planarity; a direct encoding for k ≥ 2 is still an empty spot.
+
+A warning: once you reduce to SAT, the geometry is lost. Solvers also solve the instances they meet, not the worst case. The 1-Endpoint-Crossing class in linguistics did not cover every sentence either, only 95.8–99.8% of the parses in the treebanks.
+
+<h2 id="doga">Why is nature always on the easy side?</h2>
+
+Put the six fields side by side and a pattern appears that was not quite said in the conversation. Natural instances fall into a narrow class where the problem is easy:
+
+- Natural RNAs have low genus.
+- 95.8–99.8% of sentences are 1-Endpoint-Crossing.
+- Celtic knots are alternating, and reduced alternating diagrams are proven to have the fewest crossings.
+- Molecular graphs have low degree and almost all of them are planar; isomorphism is already easy there.
+
+This narrow class is often a by-product of some other cost. In most of the languages studied, the scarcity of crossings needs no separate grammar rule: dependencies are kept short, and short links are also unlikely to cross (Ferrer-i-Cancho and Gómez-Rodríguez). In Celtic art, the over-under-over weaving rule is exactly what being alternating means. None of this shows nature solving an NP-hard problem. It shows that hard instances are rarely met.
+
+The cleanest example in nature of the Euler formula we saw in the course is the **fullerenes**. Every carbon atom is bonded to three neighbours, and the faces are pentagons and hexagons. Let p be the number of pentagons and h the number of hexagons:
+
+```
+3n = 2m              (every vertex has degree 3)
+5p + 6h = 2m         (handshake lemma for faces)
+f = p + h
+n − m + f = 2        (Euler)
+-> 2m/3 − m + p + h = 2
+-> p + h − (5p + 6h)/6 = 2
+-> p/6 = 2
+-> p = 12
+```
+
+The number of hexagons cancels out. All fullerenes, including the C₆₀ football, have exactly 12 pentagons, however many atoms they have. It is the same calculation we used in the course to find the Platonic solids.
+
+What would the counterpart on the graph side be? Doing for real graphs what linguists do in treebanks: how are lcr and similar parameters distributed in road networks, circuits and brain connectivity networks? Eppstein and Goodrich looked at road networks this way. Every network in the US TIGER road data had crossings, but the number of crossings grew like the square root of the number of vertices. These are crossings of the roads as mapped, not the crossing number of the graph.
+
+<h2 id="acik-soru">Where I left it</h2>
+
+My last question was in which direction, among all this information, the most valuable contribution to the scientific community would lie. The conversation arrived at this question:
+
+> When k is part of the input, is k-planarity FPT with respect to the vertex cover number alone?
+
+There are three reasons why it is a good question. It is a narrow question, the size of one paper. Vertex cover is a natural boundary point: W[1]-hardness is known for treedepth and twin cover, but both are smaller parameters than vertex cover, and the hardness there does not carry over here. And for the total version, that is, the crossing number, the answer is positive.
+
+Claude's guess was that the answer is W[1]-hard. I am cautious about this guess. When the vertex cover is small, the graph consists of a small number of twin classes and their multiplicities. This structure often gives an FPT algorithm through fixed-dimension integer programming; that is also what Hliněný and Sankaran did for the crossing number. One way to test the intuition is to look at a simpler example of the same duality. Optimal linear arrangement places the vertices on a line to minimise the total edge length, and it is FPT with respect to vertex cover. Bandwidth does the same job for the longest edge, and it has been known to be FPT with respect to vertex cover since 2008 ([Fellows et al.](https://doi.org/10.1007/978-3-540-92182-0_28)). There the maximum objective brings no extra difficulty. This is a sign against the W[1]-hard guess, not a proof.
+
+I leave this line here for now. The question is open for anyone interested.
+
+<h2 id="duzeltmeler">What turned out wrong in the conversation</h2>
+
+A week after the conversation I went back to the sources and checked what had been said. Putting the notes above together:
+
+1. The limit for 3-planar graphs is 5.5n − 11; 5.5n − 20 had appeared in the conversation.
+2. k-planarity is NP-complete for every k ≥ 1; at one point the conversation said a proof was missing for k ≥ 2.
+3. Genus is not easier to compute than the crossing number.
+4. KnotFold does not do "delete, then add back", it removes the nesting constraint altogether.
+5. The bridge between planar graphs and knot polynomials has existed since 1987.
+6. Celtic artists did not "choose" the easy class; the weaving rule produces that class by itself.
+7. Nature does not solve NP-hard problems in milliseconds.
+8. The last suggestion had been presented as the open question of the paper. The paper does not ask the question in this form; it says that the method for the crossing number cannot be applied directly to k-planarity.
+
+And a general note: sentences like "you discovered this independently" came up often in the conversation. All the findings here are known literature. What I did was bring them together around a single question.
+
+## References
+
+- Course: BLG 549E Graph Theory and Algorithms, ITU, Fall 2026, week 10: Planar Graphs.
+- E. Bon, G. Vernizzi, H. Orland, A. Zee, [Topological classification of RNA structures](https://arxiv.org/abs/q-bio/0607032), J. Mol. Biol., 2008.
+- A. Condon, B. Davy, B. Rastegari, S. Zhao, F. Tarrant, Classifying RNA pseudoknotted structures, Theor. Comput. Sci., 2004.
+- T. Gong, F. Ju, D. Bu, [Accurate prediction of RNA secondary structure including pseudoknots through solving minimum-cost flow with learned potentials](https://pmc.ncbi.nlm.nih.gov/articles/PMC10924946), Commun. Biol., 2024.
+- E. Pitler, S. Kannan, M. Marcus, [Finding optimal 1-endpoint-crossing trees](https://aclanthology.org/Q13-1002.pdf), TACL, 2013.
+- R. Ferrer-i-Cancho, C. Gómez-Rodríguez, [Crossings as a side effect of dependency lengths](https://arxiv.org/abs/1508.06451), 2016.
+- A. de Mesmay, M. Schaefer, E. Sedgwick, [Link crossing number is NP-hard](https://arxiv.org/abs/1908.04073), 2019.
+- J. L. Gross, T. W. Tucker, [A Celtic framework for knots and links](https://www.cs.columbia.edu/~gross/research/CeltFrameGT-DCG.pdf), 2011.
+- W. Didimo, G. Liotta, F. Montecchiani, [A survey on graph drawing beyond planarity](https://arxiv.org/abs/1804.07257), ACM Comput. Surv., 2019.
+- J. Urschel, J. Wellens, [Testing gap k-planarity is NP-complete](https://arxiv.org/abs/1907.02104), IPL, 2021.
+- M. A. Bekos, M. Kaufmann, C. N. Raftopoulou, [On optimal 2- and 3-planar graphs](https://arxiv.org/abs/1703.06526), 2017.
+- B. Mohar, [The genus crossing number](https://users.fmf.uni-lj.si/mohar/Reprints/Inprint/BM07_Preprint_Mohar_GenusCrossingNumber.pdf), Ars Math. Contemp., 2009.
+- J. Pach, G. Tóth, [Crossing number of toroidal graphs](https://cs.nyu.edu/~pach/publications/torus053105.pdf), 2005.
+- T. Gima, Y. Kobayashi, Y. Okada, [Structural parameterizations of k-planarity](https://arxiv.org/abs/2506.10717), GD 2025.
+- P. Hliněný, A. Sankaran, [Exact crossing number parameterized by vertex cover](https://arxiv.org/abs/1906.06048), GD 2019.
+- S. Pupyrev, [OOPS: Optimized one-planarity solver via SAT](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.GD.2025.14), GD 2025.
+- D. Eppstein, M. T. Goodrich, [Studying geometric graph properties of road networks through an algorithmic lens](https://arxiv.org/abs/0808.3694), 2008.
