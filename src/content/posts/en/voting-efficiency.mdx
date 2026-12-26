@@ -1,0 +1,194 @@
+---
+title: "From ballot boxes to juries: why the way we count votes matters"
+date: 2026-12-26
+description: We make many of our shared decisions by voting. Why can the same ballots produce different winners, and how can the methods be compared?
+topic: social-choice
+tags: [Social choice, Simulation, Probability]
+lang: en
+draft: false
+---
+
+import IdeaPath from '../../../components/IdeaPath.astro';
+import Ask from '../../../components/Ask.astro';
+import VoteMap from '../../../components/VoteMap.astro';
+import VoteLab from '../../../components/VoteLab.astro';
+
+Voting brings a ballot box to mind first. Yet shared decisions are put to a vote in many other places: in parliaments, at the congresses of associations and unions, on company boards, in residents' meetings, in competition juries. The [Oscar for Best Picture](https://en.wikipedia.org/wiki/Academy_Award_for_Best_Picture) is decided with ranked ballots. In cities such as Wieliczka in Poland and Aarau in Switzerland, residents [vote on which projects](https://equalshares.net/) the shared budget pays for. These votes decide who represents us, where common money goes and whose work is rewarded. The value of a vote to society lies in producing a decision that even the losing side can accept, and that depends on trust in the method.
+
+That trust has a mathematical side: even if nobody's preferences change, the way the votes are counted can change the winner. This post follows two questions I was curious about. How does mathematics measure a "good choice"? And how do nature, science and the arts make similar decisions? The mechanisms I collected from different fields come together in one design, which is then tested in a simulation. Part of the design failed the test, and those results are here too.
+
+The topic is treated mathematically. The aim is not to judge any country, party or election. A "candidate" can just as well be a film, a building project or a contestant.
+
+<IdeaPath
+  label="Outline of the post"
+  caption="Each question links to its section."
+  steps={[
+    { q: 'Can the same ballots produce different winners?', a: 'Yes. On the map below, six methods pick four different candidates.', href: '#same-ballots' },
+    { q: 'Is there a flawless method?', a: 'No. Arrow and Gibbard proved it. But the flaws differ a lot in size.', href: '#flawless' },
+    { q: 'How can methods be compared?', a: 'By placing the chosen candidate between a random one and the best one.', href: '#efficiency' },
+    { q: 'What do nature and the arts teach us here?', a: 'To gather independent information, set thresholds and limit outliers.', href: '#nature' },
+    { q: 'Do these ideas work once combined?', a: 'Partly. Which one helps depends on whether the problem is differing views or missing information.', href: '#experiment' },
+    { q: 'What if the panel that informs voters is wrong?', a: 'A panel that is more biased than the public, or mostly captured, is worse than no panel.', href: '#panel' },
+    { q: 'What if there are many decisions?', a: 'For budgets, accounting for cost gains a lot. Quadratic voting is open to coordinated groups.', href: '#many-decisions' },
+  ]}
+/>
+
+<h2 id="same-ballots">Same ballots, different winners</h2>
+
+<Ask>If nobody's preferences change, how much can the counting method alone change the result?</Ask>
+
+The map below puts six methods side by side:
+
+- **Plurality:** Everyone votes for one candidate, and the most votes win.
+- **Two-round:** The top two candidates of the first round meet in a final.
+- **Instant runoff:** Voters rank the candidates. At each step the one with the fewest first choices is eliminated, and those ballots move to their next choice.
+- **Borda:** Every rank earns points, and the points are added up.
+- **Approval:** Voters mark every candidate they like. Here everyone is assumed to approve the candidates they like more than their own average.
+- **Condorcet:** The candidate who beats every rival head to head wins.
+
+<VoteMap />
+
+**In the first layout** plurality elects A, two-round B, instant runoff D, and the other three methods C. The most striking candidate is C. With 21 first choices C has the fewest of all, yet beats every rival head to head. Plurality counts only first choices, so it cannot see how broad the support for C is.
+
+**When D is removed**, the winner of the two-round election changes from B to C, although D did not even reach that final. A candidate who cannot win but changes the result is called a **spoiler**. You can try it with the button above the map.
+
+**In "Similar candidate"** A and D stand close to the same voters. They split the votes, and plurality elects B. Once D is gone, A leads 76 to 65.
+
+**In "Cycle"** A beats B 100-51. B beats C 98-53. And C beats A 101-50. Every voter is consistent, the group is not. There is no Condorcet winner.
+
+How often does this happen in practice? Cycles look rare: a study of survey data from 253 elections in 59 countries [found no robust evidence of one](https://link.springer.com/article/10.1007/s11127-025-01353-7). The problem in the first layout has been documented on real ballots. In Alaska's 2022 special election, the candidate who beat each rival head to head [was eliminated in the first round](https://arxiv.org/abs/2303.00108).
+
+<h2 id="flawless">There is no flawless method</h2>
+
+<Ask>Is there a method that has none of these problems?</Ask>
+
+There is not. Two separate theorems say so.
+
+**[Arrow (1950)](https://doi.org/10.1086/256963):** With at least three options, no method that turns individual rankings into a social ranking can meet all of these conditions:
+
+1. Every individual ranking is allowed.
+2. The result is a consistent ranking, so it contains no cycles.
+3. If everyone prefers A to B, so does society.
+4. The social order of A and B depends only on how the voters rank A and B.
+5. No single person's preference decides the result in every case.
+
+**[Gibbard (1973)](https://doi.org/10.2307/1914083):** With at least three possible outcomes, no lottery and no dictator, there are situations in which hiding a true preference helps a voter. This covers methods based on scores as well. So tactical voting cannot be ruled out entirely.
+
+These theorems do not mean that democracy is impossible. What they say is that some condition has to be given up, and that we have to choose which. Change the conditions and the result changes too:
+
+- **With two options** there is no problem. Simple majority is the only rule that meets a few reasonable conditions ([May, 1952](https://doi.org/10.2307/1907651)).
+- **If views line up on a single axis** and the number of voters is odd, cycles cannot occur, and the choice of the median voter wins ([Black, 1948](https://doi.org/10.1086/256633)). For such preferences there are also rules that tactics cannot exploit ([Moulin, 1980](https://doi.org/10.1007/bf00128122)).
+- **If voters give scores instead of rankings**, Arrow's theorem does not apply directly. But then the scores of different people [have to be comparable](https://plato.stanford.edu/entries/arrows-theorem/).
+
+<h2 id="efficiency">How is "efficiency" measured?</h2>
+
+<Ask>If every method has flaws, how do we decide which one is better?</Ask>
+
+Four different measures stand out in the literature:
+
+| Measure | The question it asks | A known result |
+|---|---|---|
+| Condorcet efficiency | If someone beats everyone, how often do they get elected? | Borda does well, plurality clearly badly ([Merrill, 1984](https://doi.org/10.2307/2110786)) |
+| Utility efficiency | How satisfied are voters with the chosen candidate on average? | The same study finds a similar order |
+| Distortion | How wrong can it be in the worst case? | With rankings only and no lottery, the best rule reaches a factor of 3 ([Gkatzelis et al., 2020](https://doi.org/10.1109/focs46700.2020.00134)) |
+| Accuracy | If there is a right answer, does the group find it? | Yes, as the group grows, if voters are independent and better than a coin toss ([jury theorems](https://plato.stanford.edu/entries/jury-theorems/)) |
+
+This post uses utility efficiency:
+
+`efficiency = 100 × (chosen − average candidate) / (best candidate − average candidate)`
+
+On this scale a random candidate scores 0, and the candidate who maximizes the voters' average utility scores 100. The choice carries an assumption: that the satisfaction of different people can be added up. That is not a mathematical result but a debatable preference.
+
+<h2 id="nature">Shared decisions in nature, science and the arts</h2>
+
+<Ask>Bees choose nests, juries choose violinists, computers choose leaders. Is there a mechanism they share?</Ask>
+
+The table holds seven examples from different fields. The mapping in the last column is my interpretation, not a claim made by the sources:
+
+| Field | Mechanism | Its counterpart in a decision |
+|---|---|---|
+| Honeybees | A scout tunes the strength of her dance to the quality of the nest ([Seeley and Buhrman, 2001](https://doi.org/10.1007/s002650000299)). A "stop" signal suppresses rival dances ([Seeley et al., 2012](https://doi.org/10.1126/science.1210361)). | Intensity, breaking deadlock |
+| Brains and colonies | Evidence builds up, and a decision is made once it crosses a threshold ([Marshall et al., 2009](https://doi.org/10.1098/rsif.2008.0511)). | A dial between speed and accuracy |
+| Fish schools | Uninformed individuals weaken the grip of a stubborn minority ([Couzin et al., 2011](https://doi.org/10.1126/science.1210280)). | The balancing role of the undecided |
+| African wild dogs | The number of sneezes needed to set off varies with the situation ([Walker et al., 2017](https://doi.org/10.1098/rspb.2017.0347)). | A variable quorum |
+| Computer networks | Withstanding n faulty members takes at least 3n+1 members ([Pease et al., 1980](https://doi.org/10.1145/322186.322188)). | A safety margin against bad actors |
+| Violin competition | Dropping the 20% of jurors furthest from the average reduces manipulation ([Kontek and Sosnowska, 2020](https://doi.org/10.1007/s10726-020-09694-y)). | A summary that resists outliers |
+| Venice, 1268-1797 | The ruler is chosen in ten rounds that combine lotteries and qualified approval ([Mowbray and Gollmann, 2007](https://gwern.net/doc/cs/security/2007-mowbray.pdf)). | Using lots to make capture harder |
+
+One condition stands out in most of the examples: **independence**. A small calculation shows its effect. Let 1001 people, each right 60% of the time, vote between two options. If their errors are independent, the majority is almost always right. With a correlation of 0.1 between the errors, accuracy falls to 79%, and with 0.3 to 68%. So a bigger crowd does not fix a shared error. In experiments too, [even mild social influence](https://doi.org/10.1073/pnas.1008636108) can undermine the accuracy of a crowd.
+
+The analogy has a limit. Bees largely share an interest and look for the right answer. People voting together may really want different things. So two problems need to be kept apart, because one cure may not fit both:
+
+- **Missing information:** Everyone wants the good candidate, but nobody knows for sure who that is.
+- **Differing views:** The candidates are well known, but people want different things.
+
+<h2 id="experiment">The experiment: a three-stage design</h2>
+
+<Ask>If these mechanisms are combined in one election, do they beat single-stage methods?</Ask>
+
+The design under test has three stages:
+
+1. **Panel.** 25 people drawn by lot examine the candidates independently of each other. The median of their reports is announced to everyone.
+2. **Shortlist.** Approval voting leaves 4 candidates.
+3. **Condorcet.** Voters rank the finalists. If nobody beats everyone, the candidate whose worst defeat is the mildest wins.
+
+The model has 101 voters. A candidate's value to a voter has two parts: how close their views are, and a quality that is the same for everyone. Voters know the views exactly but see the quality with an error. Part of that error is common to all of them, like a mistake in a shared news source. Some of the voters vote tactically, and a ballot ranks at most 5 candidates.
+
+<VoteLab />
+
+The simulation above runs 1,000 elections for each setting. The numbers below come from 5,000 elections of the same model in Python, so small differences are possible.
+
+**In "Views only"** plurality scored 84.9, the shortlist with Condorcet 99.2. The panel added nothing, because no information was missing.
+
+**In "Missing information"** the order flipped. All methods without a panel stayed around 87, those with a panel around 97. The counting method hardly mattered. If everyone makes the same mistake, counting the votes better does not correct it.
+
+**The curve** shows where the two approaches trade places. Once the weight of quality passes about 0.2, "panel + plurality" overtakes "shortlist + Condorcet". At every weight, the three stages together are the best of these four or within 0.1 points of the best. I think this is the real value of the design: there is no need to know in advance which problem is at hand.
+
+**In "15 candidates"** Condorcet on its own fell to 80.3, and adding the shortlist brought it to 99.0. The shortlist repairs two problems: incomplete ballots that rank only 5 candidates, and the tactic of ranking a strong rival last. With ten candidates and both switched off, the shortlist no longer added anything.
+
+<h2 id="panel">When the panel is wrong</h2>
+
+<Ask>If most of the gain comes from the panel, what happens when the panel is biased or bought?</Ask>
+
+To answer this, the panel was broken on purpose. When quality matters (weight 1), an election without a panel scores around 87. The result of the three stages changes with the state of the panel:
+
+| State of the panel | Efficiency |
+|---|---|
+| Well informed and independent | 97.1 |
+| Ordinary information, but independent | 96.4 |
+| Same information and shared error as the public | 88.5 |
+| More biased than the public | 82.8 |
+| 40% captured, median | 92.7 |
+| 40% captured, mean | 57.8 |
+| 60% captured, median | 8.9 |
+
+Three conclusions follow from the table:
+
+**Independence matters more than expertise.** A panel with ordinary information that is independent came very close to the expert panel. A panel fed by the same source as the public added almost nothing.
+
+**The median holds until a majority is captured.** Under the same attack the mean collapsed much earlier. It is the same idea as the outlier rule in the violin competition.
+
+**The panel should inform, not decide.** With the decision left to it, a clean panel gave the best result, 98.1. With 40% captured, the score dropped to 53.5. When all voters kept the last word, the same panel led to 92.7.
+
+<h2 id="many-decisions">When there are many decisions</h2>
+
+<Ask>What changes if a budget or many issues are put to a vote instead of a single winner?</Ask>
+
+**Budgets.** This question has its own model with 100 voters, 30 projects and three groups. With polarized groups and projects funded by vote count, 18.7% of the voters do not see a single project they support get funded. Dividing votes by cost lowers this to 4.8%, and the [method of equal shares](https://arxiv.org/abs/2008.13276) to 3.2%. Most of the gain comes from accounting for cost. With mixed groups, equal shares showed no clear advantage.
+
+**Many issues.** In [quadratic voting](https://doi.org/10.1257/pandp.20181002) everyone starts with the same credits, and casting n votes on an issue costs n² credits. How much people care about an issue then shows in the result. In a scenario where a minority cares far more about an issue, majority voting scored -31 and quadratic voting 90. On this scale 100 means the right decision on every issue and 0 a coin toss. But when 10% of the voters agreed to put all their credits on one issue, the result on that issue was -56. Majority voting stayed at 78 against the same group. The other voters were assumed not to react.
+
+Quadratic voting therefore looks better suited to gauging opinion than to making binding decisions.
+
+<h2 id="conclusion">Conclusion</h2>
+
+1. **No single "best method" emerged.** The first question is whether the problem is differing views or missing information.
+2. **With differing views, the counting method matters.** In this model a short list of candidates and head-to-head comparison clearly beat plurality.
+3. **With missing information, independent information matters.** None of the counting methods tested could correct a shared error.
+4. **The panel belongs in an advisory role.** Its reports should be summarized by the median, and all voters should keep the last word.
+
+**Limits of the model.** The panel is assumed to be independent. In reality this may be the hardest condition to meet. Tactical voting is represented by one simple rule. Candidate strategy, turnout and how easy the ballot is to understand are not in the model. I added the intermediate weights on the curve, the panel with the same information as the public, and the runs that isolate the effect of the shortlist after seeing the first results.
+
+**The open question.** How much does shared quality weigh in real votes? Where we are on the curve depends on it, and a simulation cannot tell.
+
+**How was this made?** This post is based on research I did with Claude. The starting question and the idea of looking at other fields are mine. Claude searched the sources and wrote the models and the code. For most papers the abstract was read, not the full text. The simulation on this page was compared with the Python version on 12 settings and agreed.

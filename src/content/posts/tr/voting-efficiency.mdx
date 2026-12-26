@@ -1,0 +1,194 @@
+---
+title: "Sandıktan jüri masasına: oyları nasıl saydığımız neden önemli?"
+date: 2026-12-26
+description: Ortak kararlarımızın birçoğunu oylayarak alıyoruz. Aynı oylar neden farklı kazananlar çıkarabiliyor ve yöntemler nasıl karşılaştırılabilir?
+topic: social-choice
+tags: [Sosyal seçim, Simülasyon, Olasılık]
+lang: tr
+draft: false
+---
+
+import IdeaPath from '../../../components/IdeaPath.astro';
+import Ask from '../../../components/Ask.astro';
+import VoteMap from '../../../components/VoteMap.astro';
+import VoteLab from '../../../components/VoteLab.astro';
+
+Oylama denince akla önce sandık gelir. Oysa ortak kararlar daha birçok yerde oylanarak alınıyor: mecliste, dernek ve sendika kongrelerinde, yönetim kurullarında, apartman toplantılarında, yarışma jürilerinde. [Oscar'da en iyi film](https://en.wikipedia.org/wiki/Academy_Award_for_Best_Picture) sıralı oylarla seçiliyor. Polonya'da Wieliczka, İsviçre'de Aarau gibi şehirlerde halk, ortak bütçenin hangi projelere gideceğini [oylayarak belirliyor](https://equalshares.net/). Bu oylamalar bizi kimin temsil edeceğine, ortak paranın nereye harcanacağına, kimin emeğinin ödüllendirileceğine karar veriyor. Bir oylamanın toplumsal değeri, kaybedenlerin de kabul edebileceği bir karar üretmesinden geliyor. Bu da yönteme duyulan güvene bağlı.
+
+Bu güvenin matematiksel bir yanı var: herkesin tercihi aynı kalsa bile, oyları sayma biçimi kazananı değiştirebiliyor. Bu yazı, merak ettiğim iki sorunun peşinden gidiyor. Matematik "iyi seçim"i nasıl ölçüyor? Doğa, bilim ve sanat benzer kararları nasıl veriyor? Farklı alanlardan derlediğim mekanizmalar tek bir tasarımda birleşiyor ve simülasyonda sınanıyor. Tasarımın bir bölümü sınamayı geçemedi, o sonuçlar da burada.
+
+Konu matematiksel olarak ele alınıyor. Amaç bir ülkeyi, partiyi ya da seçimi değerlendirmek değil. "Aday" bir film, bir bina projesi ya da bir yarışmacı da olabilir.
+
+<IdeaPath
+  label="Yazının akışı"
+  caption="Her soru ilgili bölüme götürür."
+  steps={[
+    { q: 'Aynı oylardan farklı kazananlar çıkabilir mi?', a: 'Evet. Aşağıdaki haritada altı yöntem dört farklı aday seçiyor.', href: '#ayni-oylar' },
+    { q: 'Kusursuz bir yöntem var mı?', a: 'Hayır. Arrow ve Gibbard bunu kanıtladı. Ama kusurların boyutu çok farklı.', href: '#kusursuz' },
+    { q: 'Yöntemler nasıl karşılaştırılır?', a: 'Seçilen adayın, en iyi ve rastgele adaya göre nerede olduğuna bakarak.', href: '#etkinlik' },
+    { q: 'Doğa ve sanat bu konuda ne öğretiyor?', a: 'Bağımsız bilgi toplamayı, eşik koymayı ve aykırı sesleri sınırlamayı.', href: '#doga' },
+    { q: 'Bu fikirler birleşince işe yarıyor mu?', a: 'Kısmen. Hangisinin yaradığı, sorunun görüş farkı mı bilgi eksikliği mi olduğuna bağlı.', href: '#deney' },
+    { q: 'Bilgi veren panel yanılırsa ne olur?', a: 'Halktan daha yanlı ya da çoğunluğu ele geçirilmiş bir panel, panelsiz seçimden kötüdür.', href: '#panel' },
+    { q: 'Birden çok karar varsa ne değişir?', a: 'Bütçede maliyeti hesaba katmak çok şey kazandırıyor. Karesel oy ise anlaşmalı gruplara açık.', href: '#cok-karar' },
+  ]}
+/>
+
+<h2 id="ayni-oylar">Aynı oylar, farklı kazananlar</h2>
+
+<Ask>Kimsenin tercihi değişmeden, yalnızca sayma yöntemi sonucu ne kadar değiştirebilir?</Ask>
+
+Aşağıdaki harita altı yöntemi yan yana koyuyor:
+
+- **Tek oy:** Herkes bir adaya oy verir, en çok oy alan kazanır.
+- **İki turlu:** İlk turun ilk iki adayı finalde yarışır.
+- **Anlık ikinci tur:** Seçmen adayları sıralar. Her adımda en az ilk tercihi olan aday elenir ve oyları sıradaki tercihe geçer.
+- **Borda:** Her sıra puan getirir, puanlar toplanır.
+- **Onay:** Seçmen beğendiği bütün adayları işaretler. Burada herkesin, kendi ortalamasından çok beğendiği adayları onayladığı varsayılıyor.
+- **Condorcet:** Bütün rakiplerini ikili karşılaştırmada yenen aday kazanır.
+
+<VoteMap />
+
+**İlk durumda** tek oyda A, iki turluda B, anlık ikinci turda D, öbür üç yöntemde C kazanıyor. En dikkat çekici aday C. İlk tercih sayısı 21, yani en düşüğü, ama bütün rakiplerini ikili karşılaştırmada yeniyor. Tek oy yalnızca ilk tercihi saydığı için C'nin geniş desteğini göremiyor.
+
+**D çıkarıldığında** iki turlu seçimin kazananı B'den C'ye dönüyor. Oysa D o seçimde finale bile kalmıyordu. Kazanamayan bir adayın sonucu değiştirmesine **bozucu etki** (spoiler) deniyor. Haritanın üstündeki düğmeyle bunu deneyebilirsin.
+
+**"Benzer aday" durumunda** A ile D aynı seçmenlere yakın duruyor. Oyları bölüyorlar ve tek oyda B kazanıyor. D çıkınca A, 76'ya 65 öne geçiyor.
+
+**"Döngü" durumunda** A, B'yi 100-51 yeniyor. B, C'yi 98-53 yeniyor. C ise A'yı 101-50 yeniyor. Her seçmenin tercihi tek başına tutarlı, grubunki değil. Condorcet kazananı yok.
+
+Bu durumlar gerçekte ne kadar yaşanıyor? Döngüler nadir görünüyor: 59 ülkeden 253 seçimin anketlerini inceleyen bir çalışma [sağlam bir döngü kanıtı bulamamış](https://link.springer.com/article/10.1007/s11127-025-01353-7). İlk durumdaki sorun ise gerçek oylarda belgelenmiş. Alaska'daki 2022 ara seçiminde, rakiplerini ikili karşılaştırmada yenen aday [ilk turda elenmiş](https://arxiv.org/abs/2303.00108).
+
+<h2 id="kusursuz">Kusursuz yöntem yok</h2>
+
+<Ask>Bu sorunların hiçbirini yaşamayan bir yöntem var mı?</Ask>
+
+Yok. Bunu iki ayrı teorem söylüyor.
+
+**[Arrow (1950)](https://doi.org/10.1086/256963):** En az üç seçenek varsa, bireysel sıralamaları toplumsal bir sıralamaya çeviren hiçbir yöntem şu koşulların hepsini sağlayamaz:
+
+1. Her türlü bireysel sıralama kabul edilir.
+2. Sonuç tutarlı bir sıralamadır, yani döngü içermez.
+3. Herkes A'yı B'ye tercih ediyorsa toplum da eder.
+4. A ile B'nin toplumsal sırası, yalnızca seçmenlerin A ile B'yi nasıl sıraladığına bağlıdır.
+5. Tek bir kişinin tercihi her durumda sonucu belirlemez.
+
+**[Gibbard (1973)](https://doi.org/10.2307/1914083):** En az üç olası sonuç varsa ve ne kura ne de diktatör varsa, bazı durumlarda gerçek tercihini gizlemek bir seçmenin işine yarar. Bu sonuç puan verilen yöntemleri de kapsar. Yani taktik oy tamamen önlenemez.
+
+Bu teoremler "demokrasi imkânsız" anlamına gelmiyor. Söyledikleri şu: hangi koşuldan vazgeçileceğini seçmek gerekiyor. Koşullar değişince sonuç da değişiyor:
+
+- **İki seçenek varsa** sorun yok. Basit çoğunluk, birkaç makul koşulu sağlayan tek kural ([May, 1952](https://doi.org/10.2307/1907651)).
+- **Görüşler tek bir eksene diziliyorsa** ve seçmen sayısı tekse döngü oluşmuyor, ortadaki seçmenin tercihi kazanıyor ([Black, 1948](https://doi.org/10.1086/256633)). Böyle tercihlerde taktiğe kapalı kurallar da var ([Moulin, 1980](https://doi.org/10.1007/bf00128122)).
+- **Sıralama yerine puan istenirse** Arrow'un teoremi doğrudan uygulanmıyor. Ama bu kez farklı kişilerin puanlarının [karşılaştırılabilir olması](https://plato.stanford.edu/entries/arrows-theorem/) gerekiyor.
+
+<h2 id="etkinlik">"Etkinlik" nasıl ölçülür?</h2>
+
+<Ask>Her yöntemin kusuru varsa, hangisinin daha iyi olduğuna nasıl karar verilir?</Ask>
+
+Literatürde dört farklı ölçü öne çıkıyor:
+
+| Ölçü | Sorduğu soru | Bilinen bir sonuç |
+|---|---|---|
+| Condorcet etkinliği | Herkesi yenen aday varsa ne sıklıkla seçiliyor? | Borda bu ölçüde iyi, tek oy belirgin biçimde kötü ([Merrill, 1984](https://doi.org/10.2307/2110786)) |
+| Fayda etkinliği | Seçilen aday seçmenleri ortalama ne kadar memnun ediyor? | Aynı çalışmada sıralama benzer |
+| Distorsiyon | En kötü durumda ne kadar yanılabilir? | Yalnız sıralamayla ve kurasız, en iyi kural 3 kat ([Gkatzelis vd., 2020](https://doi.org/10.1109/focs46700.2020.00134)) |
+| Doğruluk | Doğru bir cevap varsa grup onu buluyor mu? | Bağımsız ve yazı turadan iyi seçmenlerde grup büyüdükçe evet ([jüri teoremi](https://plato.stanford.edu/entries/jury-theorems/)) |
+
+Bu yazıda fayda etkinliğini kullandım:
+
+`etkinlik = 100 × (seçilen − ortalama aday) / (en iyi aday − ortalama aday)`
+
+Bu ölçekte rastgele bir aday 0, seçmenlerin ortalama faydasını en yüksek yapan aday 100 alıyor. Seçimin arkasında bir varsayım var: farklı kişilerin memnuniyeti toplanabilir. Bu bir matematik sonucu değil, tartışmaya açık bir tercih.
+
+<h2 id="doga">Doğada, bilimde ve sanatta ortak karar</h2>
+
+<Ask>Arılar yuva, jüriler kemancı, bilgisayarlar lider seçiyor. Hepsinde işleyen ortak bir mekanizma var mı?</Ask>
+
+Tabloda farklı alanlardan yedi örnek var. Son sütundaki eşleştirme kaynakların değil, benim yorumum:
+
+| Alan | Mekanizma | Kararda karşılığı |
+|---|---|---|
+| Bal arıları | Kâşif, dansının gücünü yuvanın kalitesine göre ayarlar ([Seeley ve Buhrman, 2001](https://doi.org/10.1007/s002650000299)). "Dur" sinyali rakip dansları bastırır ([Seeley vd., 2012](https://doi.org/10.1126/science.1210361)). | Yoğunluk bilgisi, kilitlenmeyi kırma |
+| Beyin ve koloniler | Kanıt birikir, bir eşik aşılınca karar çıkar ([Marshall vd., 2009](https://doi.org/10.1098/rsif.2008.0511)). | Hız ile doğruluk arasında ayar |
+| Balık sürüleri | Bilgisiz bireyler, inatçı azınlığın etkisini kırar ([Couzin vd., 2011](https://doi.org/10.1126/science.1210280)). | Kararsızların dengeleyici rolü |
+| Yaban köpekleri | Kalkış için gereken hapşırık sayısı duruma göre değişir ([Walker vd., 2017](https://doi.org/10.1098/rspb.2017.0347)). | Değişken yeter sayı |
+| Bilgisayar ağları | n hatalı üyeye karşı en az 3n+1 üye gerekir ([Pease vd., 1980](https://doi.org/10.1145/322186.322188)). | Kötü niyetliye karşı güvenlik payı |
+| Keman yarışması | Ortalamadan en çok sapan %20 jüriyi çıkarmak manipülasyonu azaltır ([Kontek ve Sosnowska, 2020](https://doi.org/10.1007/s10726-020-09694-y)). | Aykırıya dayanıklı özet |
+| Venedik, 1268-1797 | Yönetici, kura ve nitelikli onayın birlikte kullanıldığı on turda seçilir ([Mowbray ve Gollmann, 2007](https://gwern.net/doc/cs/security/2007-mowbray.pdf)). | Kurayla ele geçirmeyi zorlaştırma |
+
+Örneklerin çoğunda aynı koşul öne çıkıyor: **bağımsızlık**. Küçük bir hesap etkisini gösteriyor. Her biri %60 isabetli 1001 kişi iki seçenek arasında oy versin. Hataları birbirinden bağımsızsa çoğunluk neredeyse her zaman doğruyu buluyor. Hatalar arasında 0,1 korelasyon varsa isabet %79'a, 0,3 varsa %68'e iniyor. Yani kalabalık olmak ortak hatayı düzeltmiyor. Deneylerde de [hafif bir sosyal etki bile](https://doi.org/10.1073/pnas.1008636108) kalabalığın isabetini bozabiliyor.
+
+Benzetmenin bir sınırı var. Arılar büyük ölçüde ortak bir çıkar için doğru cevabı arıyor. İnsanlar ise bir oylamada gerçekten farklı şeyler isteyebiliyor. Bu yüzden iki sorunu ayırmak gerekiyor, çünkü aynı ilaç ikisine de iyi gelmeyebilir:
+
+- **Bilgi eksikliği:** Herkes iyi adayı istiyor, ama hangisinin iyi olduğu bilinmiyor.
+- **Görüş farkı:** Adaylar tanınıyor, ama herkes farklı şeyler istiyor.
+
+<h2 id="deney">Deney: üç aşamalı bir tasarım</h2>
+
+<Ask>Bu mekanizmalar tek bir seçimde birleşirse, tek aşamalı yöntemlerden daha iyi sonuç verir mi?</Ask>
+
+Sınanan tasarım üç aşamadan oluşuyor:
+
+1. **Panel.** Kurayla seçilen 25 kişi adayları birbirinden bağımsız inceler. Raporların medyanı herkese duyurulur.
+2. **Eleme.** Onay oylamasıyla 4 aday kalır.
+3. **Condorcet.** Finalistler sıralanır. Herkesi yenen aday yoksa en ağır yenilgisi en hafif olan kazanır.
+
+Modelde 101 seçmen var. Bir adayın seçmene faydası iki parçadan oluşuyor: görüşlerinin seçmene yakınlığı ve herkes için ortak olan kalitesi. Seçmen görüşleri tam biliyor, kaliteyi ise hatalı görüyor. Hatanın bir kısmı herkeste aynı, ortak bir haber kaynağının yanlışı gibi. Seçmenlerin bir bölümü taktik oy veriyor ve pusulada en çok 5 aday sıralanıyor.
+
+<VoteLab />
+
+Yukarıdaki simülasyon her ayarda 1.000 seçim yapıyor. Aşağıdaki sayılar aynı modelin 5.000 seçimlik Python sonuçları, bu yüzden arada küçük farklar olabilir.
+
+**"Yalnız görüş farkı"nda** tek oy 84,9, eleme ve Condorcet 99,2 aldı. Panel hiçbir şey katmadı, çünkü eksik bilgi yoktu.
+
+**"Bilgi eksikliği"nde** sıralama tersine döndü. Panelsiz yöntemlerin hepsi 87, panelli olanlar 97 civarında kaldı. Sayma yöntemi neredeyse fark etmedi. Herkes aynı hatayı yapıyorsa, oyları daha iyi saymak o hatayı düzeltmiyor.
+
+**Eğride** iki yaklaşımın yer değiştirdiği nokta görünüyor. Kalitenin ağırlığı yaklaşık 0,2'yi geçince "panel + tek oy", "eleme + Condorcet"in önüne geçiyor. Üç aşama birlikte her ağırlıkta bu dördünün en iyisi ya da en iyisine 0,1 puan yakın. Bence tasarımın asıl değeri burada: hangi sorunla karşı karşıya olunduğunu önceden bilmek gerekmiyor.
+
+**"15 aday"da** doğrudan Condorcet 80,3'e düştü, eleme eklenince 99,0 oldu. Eleme iki sorunu gideriyor: yalnızca 5 adayın sıralandığı eksik pusulaları ve güçlü rakibi sona yazma taktiğini. On adayda ikisi de kapatıldığında elemenin katkısı kalmadı.
+
+<h2 id="panel">Panel yanılırsa</h2>
+
+<Ask>Kazancın çoğu panelden geliyorsa, panel yanlı ya da satın alınmış olduğunda ne olur?</Ask>
+
+Bu soru için panel bilerek bozuldu. Kalitenin önemli olduğu durumda (ağırlık 1), panelsiz seçim 87 civarında. Üç aşamanın sonucu panelin durumuna göre şöyle değişiyor:
+
+| Panelin durumu | Etkinlik |
+|---|---|
+| İyi bilgili ve bağımsız | 97,1 |
+| Sıradan bilgili ama bağımsız | 96,4 |
+| Halkla aynı bilgi, aynı ortak hata | 88,5 |
+| Halktan daha yanlı | 82,8 |
+| %40'ı ele geçirilmiş, medyan | 92,7 |
+| %40'ı ele geçirilmiş, ortalama | 57,8 |
+| %60'ı ele geçirilmiş, medyan | 8,9 |
+
+Tablodan üç sonuç çıkıyor:
+
+**Uzmanlıktan çok bağımsızlık önemli.** Sıradan bilgili ama bağımsız bir panel, uzman panele çok yaklaştı. Halkla aynı kaynaktan beslenen panel ise neredeyse hiçbir şey katmadı.
+
+**Medyan, çoğunluk ele geçirilene kadar dayanıyor.** Aynı saldırıda ortalama çok daha erken çöktü. Keman yarışmasındaki aykırı jüri kuralıyla aynı fikir.
+
+**Panel karar vermemeli, bilgi vermeli.** Karar panele bırakıldığında, temiz bir panel 98,1 ile en iyi sonucu verdi. %40'ı ele geçirilince sonuç 53,5'e indi. Son söz bütün seçmenlerde kaldığında aynı panelle sonuç 92,7 oldu.
+
+<h2 id="cok-karar">Birden çok karar varsa</h2>
+
+<Ask>Tek kazanan yerine bir bütçe ya da çok sayıda konu oylanırsa ne değişir?</Ask>
+
+**Bütçe.** Bu soru için 100 seçmen, 30 proje ve üç gruptan oluşan ayrı bir model var. Gruplar kutuplaşmışsa ve projeler aldıkları oya göre fonlanırsa, seçmenlerin %18,7'sinin desteklediği hiçbir proje seçilmiyor. Oyu maliyete bölünce bu pay %4,8'e, [eşit paylar yöntemiyle](https://arxiv.org/abs/2008.13276) %3,2'ye iniyor. Kazancın çoğu maliyeti hesaba katmaktan geliyor. Gruplar karışıksa eşit payların belirgin bir üstünlüğü görülmedi.
+
+**Çok sayıda konu.** [Karesel oyda](https://doi.org/10.1257/pandp.20181002) herkes eşit krediyle başlıyor ve bir konuya n oy vermek n² kredi tutuyor. Böylece bir konunun ne kadar önemsendiği de sonuca yansıyor. Azınlığın bir konuyu çok daha fazla önemsediği bir senaryoda çoğunluk oyu -31, karesel oy 90 aldı. Bu ölçekte 100 her konuda doğru karar, 0 ise yazı tura demek. Ama seçmenlerin %10'u anlaşıp bütün kredilerini tek bir konuya yığınca o konudaki sonuç -56 oldu. Çoğunluk oyu aynı grup karşısında 78'de kaldı. Bu denemede öbür seçmenlerin tepki vermediği varsayıldı.
+
+Bu yüzden karesel oy, bağlayıcı bir karar almaktan çok eğilim ölçmeye uygun görünüyor.
+
+<h2 id="bitis">Sonuç</h2>
+
+1. **Tek bir "en iyi yöntem" çıkmadı.** Önce şunu sormak gerekiyor: sorun görüş farkı mı, bilgi eksikliği mi?
+2. **Görüş farkında sayma yöntemi önemli.** Kısa bir aday listesi ve ikili karşılaştırma, bu modelde tek oydan belirgin biçimde iyi sonuç verdi.
+3. **Bilgi eksikliğinde bağımsız bilgi önemli.** Denenen sayma yöntemlerinin hiçbiri ortak bir hatayı düzeltemedi.
+4. **Panelin yeri danışmanlık.** Raporlar medyanla özetlenmeli, son söz bütün seçmenlerde kalmalı.
+
+**Modelin sınırları.** Panelin bağımsız olduğu varsayıldı. Gerçekte sağlanması en zor koşul bu olabilir. Taktik oy tek bir basit kuralla temsil edildi. Adayların stratejisi, katılım ve pusulanın anlaşılırlığı modelde yok. Eğrideki ara ağırlıkları, halkla aynı bilgiye sahip paneli ve elemenin etkisini ayıran denemeleri ilk sonuçları gördükten sonra ekledim.
+
+**Açık kalan soru.** Gerçek oylamalarda ortak kalite ne kadar ağır basıyor? Eğrinin neresinde olduğumuz buna bağlı ve bunu bir simülasyon söyleyemez.
+
+**Nasıl hazırlandı?** Yazı, Claude ile yaptığım bir araştırmaya dayanıyor. Çıkış sorusu ve farklı alanlara bakma fikri benim. Kaynakları Claude taradı, modelleri ve kodu da o yazdı. Makalelerin çoğunun tamamı değil, özeti okundu. Sayfadaki simülasyon, Python sürümüyle 12 ayarda karşılaştırıldı ve uyuştu.

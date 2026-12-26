@@ -1,0 +1,6 @@
+refah: 100 = her konuda dogru, 0 = rastgele | hatali azinlik zaferi: KO cogunlugu bozup refahi dusuruyor
+  benzer yogunluk        cogunluk  96.0  karesel  99.0  (fark sh 0.1)  karar degisti %6.7  hatali %1.2
+  yogun azinlik          cogunluk -31.0  karesel  90.4  (fark sh 0.8)  karar degisti %42.0  hatali %0.4
+  kisisel olcek farkli   cogunluk  84.2  karesel  86.8  (fark sh 0.1)  karar degisti %6.7  hatali %2.6
+  %10 anlasmali blok     cogunluk  78.0  karesel -55.9  (fark sh 1.7)  karar degisti %61.5  hatali %61.5  [hedef konu]
+  %20 anlasmali blok     cogunluk  22.9  karesel -100.0  (fark sh 2.2)  karar degisti %39.2  hatali %39.2  [hedef konu]

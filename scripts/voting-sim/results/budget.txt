@@ -1,0 +1,10 @@
+
+[kutuplasmis] ort. memnuniyet | hicbir projesi secilmeyen % | grup60 grup25 grup15
+  en cok oy      3.05  18.70   4.56   0.92   0.57  sh 0.02 0.30 0.03 0.03 0.01
+  oy/maliyet     3.43   4.76   4.30   2.35   1.75  sh 0.02 0.18 0.04 0.04 0.03
+  esit paylar    3.36   3.15   4.17   2.38   1.78  sh 0.02 0.10 0.03 0.03 0.02
+
+[karisik] ort. memnuniyet | hicbir projesi secilmeyen % | grup60 grup25 grup15
+  en cok oy      3.38   2.42   3.92   2.62   2.46  sh 0.02 0.08 0.02 0.02 0.02
+  oy/maliyet     4.41   0.50   4.55   4.25   4.13  sh 0.01 0.03 0.02 0.02 0.03
+  esit paylar    4.34   0.44   4.55   4.07   3.95  sh 0.01 0.03 0.02 0.02 0.02

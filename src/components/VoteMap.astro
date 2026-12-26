@@ -1,0 +1,215 @@
+---
+import type { Locale } from '../i18n/ui';
+import { voteText } from '../i18n/vote-lab';
+import '../styles/lab.css';
+
+const { map: L, noscript } = voteText[(Astro.currentLocale ?? 'en') as Locale];
+---
+
+<section class="klab graph-lab hud vmap" data-vmap aria-label={L.label}>
+  <div class="klab-presets" role="group" aria-label={L.presetsLabel}>
+    {Object.entries(L.presets).map(([id, label]) => <button type="button" class="pill" data-preset={id} aria-pressed="false">{label}</button>)}
+    <button type="button" class="pill klab-reseed" data-toggle>{L.remove}</button>
+  </div>
+  <figure>
+    <svg viewBox="0 0 520 520" role="group"><g data-voters></g><g data-candidates></g></svg>
+  </figure>
+  <div class="vmap-side">
+    <p class="vmap-summary" data-summary role="status"></p>
+    <table>
+      <thead><tr>{L.columns.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+      <tbody>
+        {Object.entries(L.methods).map(([id, label]) => (
+          <tr data-method={id}><th scope="row">{label}</th><td data-winner></td><td data-count></td></tr>
+        ))}
+      </tbody>
+    </table>
+    <p class="klab-note">{L.hint}</p>
+  </div>
+  <noscript><p>{noscript}</p></noscript>
+</section>
+
+<script>
+  import { closeness, countAll, crowd, firstChoices, type Cluster, type Count, type Point } from '../lib/voting';
+  import { voteText } from '../i18n/vote-lab';
+
+  const { map: L } = voteText[document.documentElement.lang === 'tr' ? 'tr' : 'en'];
+  const NS = 'http://www.w3.org/2000/svg';
+  const SIZE = 520;
+  const NAMES = 'ABCD';
+  const STEPS: Record<string, Point> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+  const group = (x: number, y: number, spread: number, size: number): Cluster => ({ at: [x, y], spread, size });
+  // Found by a random search over layouts, then rounded.
+  const PRESETS: Record<string, { voters: Cluster[]; candidates: Point[] }> = {
+    four: {
+      voters: [group(0.44, 0.2, 0.06, 62), group(0.39, 0.67, 0.06, 44), group(0.78, 0.63, 0.06, 45)],
+      candidates: [[0.23, 0.12], [0.29, 0.84], [0.74, 0.45], [0.88, 0.66]],
+    },
+    clone: {
+      voters: [group(0.29, 0.22, 0.1, 37), group(0.22, 0.77, 0.08, 39), group(0.72, 0.28, 0.1, 39), group(0.38, 0.52, 0.07, 36)],
+      candidates: [[0.39, 0.72], [0.16, 0.36], [0.6, 0.85], [0.18, 0.78]],
+    },
+    cycle: {
+      voters: [group(0.65, 0.79, 0.05, 51), group(0.4, 0.23, 0.06, 50), group(0.28, 0.78, 0.05, 50)],
+      candidates: [[0.6, 0.41], [0.22, 0.56], [0.66, 0.81]],
+    },
+    agree: { voters: [group(0.5, 0.5, 0.14, 151)], candidates: [[0.47, 0.55], [0.2, 0.3], [0.8, 0.35], [0.62, 0.85]] },
+  };
+  const SPARE: Point = [0.85, 0.15];
+  const clamp = (v: number) => Math.min(0.96, Math.max(0.04, v));
+
+  function setup(root: HTMLElement) {
+    const $ = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+    const svg = $<SVGSVGElement>('svg');
+    const voterLayer = $<SVGGElement>('[data-voters]');
+    const candidateLayer = $<SVGGElement>('[data-candidates]');
+    const toggle = $<HTMLButtonElement>('[data-toggle]');
+    let voters: Point[] = [];
+    let candidates: Point[] = [];
+    let spare = SPARE;
+    let frame = 0;
+
+    function schedule() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(render);
+    }
+
+    function move(i: number, x: number, y: number) {
+      candidates[i] = [clamp(x), clamp(y)];
+      schedule();
+    }
+
+    function createCandidate(i: number): SVGGElement {
+      const node = document.createElementNS(NS, 'g');
+      node.setAttribute('class', `g-node g-c${i + 1} vmap-candidate`);
+      node.setAttribute('role', 'button');
+      node.setAttribute('tabindex', '0');
+      node.innerHTML = `<circle class="g-hit" r="28"/><circle class="g-body" r="16"/><text class="g-label" y="5">${NAMES[i]}</text>`;
+      let grab: Point | null = null;
+      const pointer = (e: PointerEvent): Point => {
+        const box = svg.getBoundingClientRect();
+        return [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height];
+      };
+      node.addEventListener('pointerdown', (e) => {
+        if (e.button) return;
+        node.setPointerCapture(e.pointerId);
+        const [x, y] = pointer(e);
+        grab = [candidates[i][0] - x, candidates[i][1] - y];
+      });
+      node.addEventListener('pointermove', (e) => {
+        if (!grab) return;
+        const [x, y] = pointer(e);
+        move(i, x + grab[0], y + grab[1]);
+      });
+      node.addEventListener('lostpointercapture', () => { grab = null; });
+      // iOS Safari ignores touch-action on elements inside an SVG.
+      node.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+      node.addEventListener('keydown', (e) => {
+        const step = STEPS[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const d = e.shiftKey ? 0.005 : 0.02;
+        move(i, candidates[i][0] + step[0] * d, candidates[i][1] + step[1] * d);
+      });
+      return node;
+    }
+
+    function rebuild() {
+      candidateLayer.replaceChildren(...candidates.map((_, i) => createCandidate(i)));
+      toggle.textContent = candidates.length === 4 ? L.remove : L.restore;
+      schedule();
+    }
+
+    function load(id: string) {
+      voters = crowd(PRESETS[id].voters);
+      candidates = PRESETS[id].candidates.map(([x, y]) => [x, y]);
+      spare = SPARE;
+      svg.setAttribute('aria-label', L.drawing(voters.length));
+      root.querySelectorAll<HTMLElement>('[data-preset]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === id)));
+      rebuild();
+    }
+
+    const tally = (v: number[]) =>
+      v.map((n, i) => ({ n, i })).sort((a, b) => b.n - a.n).map(({ n, i }) => `${NAMES[i]} ${n}`).join(', ');
+
+    function counts(c: Count, m: number): Record<string, string> {
+      const [a, b] = c.runoff.finalists;
+      let hardest = L.cycle;
+      const w = c.condorcet.winner;
+      if (w !== null) {
+        const { beats } = c.condorcet;
+        const rival = candidates.map((_, i) => i).filter((i) => i !== w).sort((i, j) => beats[w * m + i] - beats[w * m + j])[0];
+        hardest = L.beatsAll(NAMES[w], beats[w * m + rival], beats[rival * m + w]);
+      }
+      return {
+        plurality: tally(c.plurality.votes),
+        runoff: L.final(NAMES[a], NAMES[b], ...c.runoff.votes),
+        irv: L.eliminated(c.irv.eliminated.map((i) => NAMES[i]).join(', ')),
+        borda: tally(c.borda.points),
+        approval: tally(c.approval.votes),
+        condorcet: hardest,
+      };
+    }
+
+    function render() {
+      const m = candidates.length;
+      const u = closeness(voters, candidates);
+      const c = countAll(u, m);
+      const first = firstChoices(u, m);
+      voterLayer.innerHTML = voters.map(([x, y], v) => {
+        let best = 0;
+        for (let i = 1; i < m; i++) if (u[v * m + i] > u[v * m + best]) best = i;
+        return `<circle class="vmap-v${best + 1}" cx="${(x * SIZE).toFixed(1)}" cy="${(y * SIZE).toFixed(1)}" r="4.5"/>`;
+      }).join('');
+      candidates.forEach(([x, y], i) => {
+        const node = candidateLayer.children[i];
+        node.setAttribute('transform', `translate(${(x * SIZE).toFixed(1)} ${(y * SIZE).toFixed(1)})`);
+        node.setAttribute('aria-label', L.candidate(NAMES[i], first[i]));
+      });
+      const text = counts(c, m);
+      const winners = new Set<number>();
+      for (const key of Object.keys(L.methods) as (keyof Count)[]) {
+        const w = c[key].winner;
+        if (w !== null) winners.add(w);
+        const row = $<HTMLElement>(`[data-method="${key}"]`);
+        row.querySelector('[data-winner]')!.innerHTML =
+          w === null ? L.none : `<span class="vmap-chip"><i class="g-swatch g-c${w + 1}"></i>${NAMES[w]}</span>`;
+        row.querySelector('[data-count]')!.textContent = text[key];
+      }
+      $('[data-summary]').textContent = L.summary(voters.length, winners.size);
+    }
+
+    toggle.addEventListener('click', () => {
+      if (candidates.length === 4) [spare] = candidates.splice(3, 1);
+      else candidates.push(spare);
+      rebuild();
+    });
+    root.querySelectorAll<HTMLElement>('[data-preset]').forEach((b) => b.addEventListener('click', () => load(b.dataset.preset!)));
+    load('four');
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-vmap]').forEach(setup);
+</script>
+
+<style is:global>
+  .vmap { display: grid; gap: 1.2rem 2rem; }
+  .vmap > * { min-width: 0; }
+  .vmap > .klab-presets { grid-column: 1 / -1; margin: 0; }
+  .vmap figure { margin: 0; max-width: 520px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
+  .vmap-candidate, .graph-lab .vmap-candidate[tabindex] { cursor: grab; touch-action: none; }
+  .vmap-candidate:active { cursor: grabbing; }
+  .vmap [data-voters] circle { fill-opacity: 0.55; }
+  .vmap-v1 { fill: var(--g1); }
+  .vmap-v2 { fill: var(--g2); }
+  .vmap-v3 { fill: var(--g3); }
+  .vmap-v4 { fill: var(--g4); }
+  .vmap-summary { margin: 0 0 0.6rem; font-size: 1.1rem; font-weight: 600; color: var(--text); }
+  .vmap table { width: 100%; border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+  .vmap th, .vmap td { padding: 0.45rem 0.6rem 0.45rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+  .vmap th { font-weight: 500; color: var(--text); }
+  .vmap thead th { color: var(--muted); }
+  .vmap [data-count] { color: var(--muted); }
+  .vmap-chip { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; }
+  @media (min-width: 820px) { .vmap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
+</style>

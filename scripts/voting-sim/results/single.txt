@@ -1,0 +1,343 @@
+secim/senaryo 5000
+
+[temel]
+  panel karari panel verir   fayda  98.1  cond  85.2  tasarim farki  -1.0 (sh 0.1)
+  panel STAR                 fayda  97.3  cond  83.3  tasarim farki  -0.2 (sh 0.1)
+  panel tek oy               fayda  97.2  cond  82.5  tasarim farki  -0.1 (sh 0.1)
+  panel Condorcet            fayda  97.2  cond  83.0  tasarim farki  -0.1 (sh 0.0)
+  panel IRV                  fayda  97.1  cond  82.3  tasarim farki  -0.0 (sh 0.1)
+  panel eleme+Condorcet      fayda  97.1  cond  83.1  tasarim farki  +0.0 (sh 0.0)
+  panel iki turlu            fayda  97.1  cond  82.3  tasarim farki  +0.0 (sh 0.1)
+  panel onay                 fayda  97.0  cond  82.2  tasarim farki  +0.1 (sh 0.1)
+  -     Condorcet            fayda  87.4  cond  63.0  tasarim farki  +9.7 (sh 0.2)
+  -     tek oy               fayda  87.3  cond  62.2  tasarim farki  +9.8 (sh 0.2)
+  -     STAR                 fayda  87.3  cond  62.6  tasarim farki  +9.8 (sh 0.2)
+  -     eleme+Condorcet      fayda  87.3  cond  63.0  tasarim farki  +9.8 (sh 0.3)
+  -     iki turlu            fayda  87.3  cond  62.4  tasarim farki  +9.8 (sh 0.3)
+  -     IRV                  fayda  87.2  cond  62.2  tasarim farki  +9.9 (sh 0.2)
+  -     onay                 fayda  87.1  cond  62.2  tasarim farki +10.0 (sh 0.3)
+
+[kalite onemsiz]
+  -     eleme+Condorcet      fayda  99.2  cond  91.1  tasarim farki  +0.0 (sh 0.0)
+  panel eleme+Condorcet      fayda  99.2  cond  91.1  tasarim farki  +0.0 (sh 0.0)
+  -     onay                 fayda  95.5  cond  64.2  tasarim farki  +3.7 (sh 0.1)
+  panel onay                 fayda  95.5  cond  64.2  tasarim farki  +3.7 (sh 0.1)
+  panel karari panel verir   fayda  94.8  cond  66.8  tasarim farki  +4.4 (sh 0.2)
+  -     STAR                 fayda  93.8  cond  61.1  tasarim farki  +5.4 (sh 0.2)
+  panel STAR                 fayda  93.8  cond  61.1  tasarim farki  +5.4 (sh 0.2)
+  -     Condorcet            fayda  92.6  cond  63.1  tasarim farki  +6.6 (sh 0.1)
+  panel Condorcet            fayda  92.6  cond  63.1  tasarim farki  +6.6 (sh 0.1)
+  -     iki turlu            fayda  86.0  cond  49.0  tasarim farki +13.2 (sh 0.3)
+  panel iki turlu            fayda  86.0  cond  49.0  tasarim farki +13.2 (sh 0.3)
+  -     IRV                  fayda  85.9  cond  48.4  tasarim farki +13.3 (sh 0.3)
+  panel IRV                  fayda  85.9  cond  48.4  tasarim farki +13.3 (sh 0.3)
+  -     tek oy               fayda  84.9  cond  45.7  tasarim farki +14.3 (sh 0.3)
+  panel tek oy               fayda  84.9  cond  45.7  tasarim farki +14.3 (sh 0.3)
+
+[kalite az onemli]
+  panel STAR                 fayda  96.8  cond  82.4  tasarim farki  -0.4 (sh 0.1)
+  panel Condorcet            fayda  96.5  cond  83.0  tasarim farki  -0.2 (sh 0.1)
+  panel karari panel verir   fayda  96.4  cond  81.0  tasarim farki  -0.1 (sh 0.1)
+  panel eleme+Condorcet      fayda  96.3  cond  84.5  tasarim farki  +0.0 (sh 0.0)
+  panel onay                 fayda  96.3  cond  80.9  tasarim farki  +0.0 (sh 0.1)
+  panel iki turlu            fayda  96.2  cond  80.4  tasarim farki  +0.2 (sh 0.1)
+  panel IRV                  fayda  96.2  cond  80.3  tasarim farki  +0.2 (sh 0.1)
+  panel tek oy               fayda  96.1  cond  79.1  tasarim farki  +0.2 (sh 0.1)
+  -     eleme+Condorcet      fayda  88.3  cond  66.9  tasarim farki  +8.0 (sh 0.3)
+  -     STAR                 fayda  88.2  cond  65.2  tasarim farki  +8.1 (sh 0.2)
+  -     Condorcet            fayda  88.1  cond  65.3  tasarim farki  +8.2 (sh 0.3)
+  -     onay                 fayda  88.0  cond  64.8  tasarim farki  +8.4 (sh 0.3)
+  -     IRV                  fayda  87.8  cond  64.1  tasarim farki  +8.6 (sh 0.2)
+  -     iki turlu            fayda  87.6  cond  64.0  tasarim farki  +8.7 (sh 0.3)
+  -     tek oy               fayda  87.5  cond  63.3  tasarim farki  +8.8 (sh 0.3)
+
+[kalite cok onemli]
+  panel karari panel verir   fayda  98.9  cond  88.4  tasarim farki  -1.2 (sh 0.1)
+  panel STAR                 fayda  97.7  cond  83.1  tasarim farki  -0.0 (sh 0.0)
+  panel tek oy               fayda  97.7  cond  82.9  tasarim farki  -0.0 (sh 0.0)
+  panel IRV                  fayda  97.7  cond  82.9  tasarim farki  -0.0 (sh 0.0)
+  panel Condorcet            fayda  97.7  cond  83.0  tasarim farki  -0.0 (sh 0.0)
+  panel iki turlu            fayda  97.7  cond  82.9  tasarim farki  -0.0 (sh 0.0)
+  panel eleme+Condorcet      fayda  97.7  cond  83.0  tasarim farki  +0.0 (sh 0.0)
+  panel onay                 fayda  97.6  cond  82.6  tasarim farki  +0.1 (sh 0.0)
+  -     Condorcet            fayda  87.2  cond  61.0  tasarim farki +10.5 (sh 0.3)
+  -     iki turlu            fayda  87.2  cond  61.1  tasarim farki +10.5 (sh 0.3)
+  -     IRV                  fayda  87.1  cond  61.1  tasarim farki +10.6 (sh 0.3)
+  -     eleme+Condorcet      fayda  87.1  cond  61.0  tasarim farki +10.6 (sh 0.3)
+  -     tek oy               fayda  87.1  cond  60.9  tasarim farki +10.6 (sh 0.3)
+  -     STAR                 fayda  87.1  cond  60.9  tasarim farki +10.6 (sh 0.3)
+  -     onay                 fayda  87.0  cond  60.7  tasarim farki +10.7 (sh 0.3)
+
+[ortak hata yok]
+  panel STAR                 fayda  98.5  cond  88.7  tasarim farki  -0.2 (sh 0.0)
+  panel tek oy               fayda  98.5  cond  88.2  tasarim farki  -0.2 (sh 0.1)
+  panel Condorcet            fayda  98.4  cond  89.4  tasarim farki  -0.2 (sh 0.0)
+  panel IRV                  fayda  98.4  cond  88.5  tasarim farki  -0.2 (sh 0.0)
+  panel iki turlu            fayda  98.4  cond  88.5  tasarim farki  -0.1 (sh 0.0)
+  panel eleme+Condorcet      fayda  98.2  cond  88.9  tasarim farki  +0.0 (sh 0.0)
+  panel onay                 fayda  98.2  cond  87.4  tasarim farki  +0.0 (sh 0.1)
+  panel karari panel verir   fayda  98.1  cond  85.2  tasarim farki  +0.2 (sh 0.1)
+  -     tek oy               fayda  96.4  cond  81.9  tasarim farki  +1.8 (sh 0.2)
+  -     STAR                 fayda  96.4  cond  82.3  tasarim farki  +1.9 (sh 0.2)
+  -     Condorcet            fayda  96.2  cond  82.0  tasarim farki  +2.0 (sh 0.2)
+  -     IRV                  fayda  96.2  cond  81.8  tasarim farki  +2.0 (sh 0.2)
+  -     iki turlu            fayda  96.1  cond  81.6  tasarim farki  +2.1 (sh 0.2)
+  -     eleme+Condorcet      fayda  95.9  cond  81.4  tasarim farki  +2.4 (sh 0.2)
+  -     onay                 fayda  95.8  cond  80.4  tasarim farki  +2.5 (sh 0.2)
+
+[ortak hata yuksek]
+  panel karari panel verir   fayda  98.1  cond  85.2  tasarim farki  -2.6 (sh 0.2)
+  panel tek oy               fayda  95.6  cond  77.4  tasarim farki  -0.1 (sh 0.1)
+  panel STAR                 fayda  95.5  cond  77.3  tasarim farki  -0.1 (sh 0.1)
+  panel Condorcet            fayda  95.5  cond  77.6  tasarim farki  -0.0 (sh 0.0)
+  panel iki turlu            fayda  95.5  cond  77.1  tasarim farki  -0.0 (sh 0.1)
+  panel IRV                  fayda  95.5  cond  77.1  tasarim farki  -0.0 (sh 0.1)
+  panel eleme+Condorcet      fayda  95.5  cond  77.9  tasarim farki  +0.0 (sh 0.0)
+  panel onay                 fayda  95.2  cond  76.9  tasarim farki  +0.3 (sh 0.1)
+  -     STAR                 fayda  79.1  cond  52.0  tasarim farki +16.4 (sh 0.5)
+  -     tek oy               fayda  79.0  cond  51.7  tasarim farki +16.4 (sh 0.5)
+  -     Condorcet            fayda  79.0  cond  52.1  tasarim farki +16.5 (sh 0.5)
+  -     eleme+Condorcet      fayda  79.0  cond  52.4  tasarim farki +16.5 (sh 0.5)
+  -     IRV                  fayda  78.9  cond  51.8  tasarim farki +16.6 (sh 0.5)
+  -     iki turlu            fayda  78.9  cond  51.8  tasarim farki +16.6 (sh 0.5)
+  -     onay                 fayda  78.5  cond  51.4  tasarim farki +17.0 (sh 0.5)
+
+[taktik yok]
+  panel karari panel verir   fayda  98.1  cond  85.2  tasarim farki  -1.1 (sh 0.1)
+  panel STAR                 fayda  97.4  cond  83.8  tasarim farki  -0.4 (sh 0.1)
+  panel IRV                  fayda  97.1  cond  82.5  tasarim farki  -0.1 (sh 0.1)
+  panel iki turlu            fayda  97.1  cond  82.3  tasarim farki  -0.1 (sh 0.1)
+  panel Condorcet            fayda  97.0  cond  82.9  tasarim farki  -0.0 (sh 0.0)
+  panel eleme+Condorcet      fayda  97.0  cond  82.9  tasarim farki  +0.0 (sh 0.0)
+  panel tek oy               fayda  96.7  cond  79.8  tasarim farki  +0.3 (sh 0.1)
+  panel onay                 fayda  90.5  cond  68.0  tasarim farki  +6.5 (sh 0.3)
+  -     STAR                 fayda  87.5  cond  63.3  tasarim farki  +9.5 (sh 0.3)
+  -     IRV                  fayda  87.4  cond  62.9  tasarim farki  +9.6 (sh 0.3)
+  -     eleme+Condorcet      fayda  87.3  cond  63.3  tasarim farki  +9.7 (sh 0.3)
+  -     iki turlu            fayda  87.3  cond  62.4  tasarim farki  +9.7 (sh 0.2)
+  -     Condorcet            fayda  87.3  cond  63.2  tasarim farki  +9.7 (sh 0.2)
+  -     tek oy               fayda  87.0  cond  61.6  tasarim farki +10.0 (sh 0.4)
+  -     onay                 fayda  83.6  cond  58.4  tasarim farki +13.4 (sh 0.4)
+
+[herkes taktik]
+  panel karari panel verir   fayda  98.1  cond  85.2  tasarim farki  -1.0 (sh 0.1)
+  panel tek oy               fayda  97.1  cond  82.3  tasarim farki  -0.0 (sh 0.0)
+  panel iki turlu            fayda  97.1  cond  82.3  tasarim farki  -0.0 (sh 0.0)
+  panel IRV                  fayda  97.1  cond  82.3  tasarim farki  -0.0 (sh 0.0)
+  panel onay                 fayda  97.1  cond  82.3  tasarim farki  -0.0 (sh 0.0)
+  panel STAR                 fayda  97.1  cond  82.3  tasarim farki  -0.0 (sh 0.0)
+  panel Condorcet            fayda  97.1  cond  82.3  tasarim farki  -0.0 (sh 0.0)
+  panel eleme+Condorcet      fayda  97.1  cond  82.4  tasarim farki  +0.0 (sh 0.0)
+  -     eleme+Condorcet      fayda  87.3  cond  62.5  tasarim farki  +9.8 (sh 0.3)
+  -     tek oy               fayda  87.3  cond  62.4  tasarim farki  +9.8 (sh 0.3)
+  -     iki turlu            fayda  87.3  cond  62.4  tasarim farki  +9.8 (sh 0.3)
+  -     IRV                  fayda  87.3  cond  62.4  tasarim farki  +9.8 (sh 0.3)
+  -     onay                 fayda  87.3  cond  62.4  tasarim farki  +9.8 (sh 0.3)
+  -     STAR                 fayda  87.3  cond  62.4  tasarim farki  +9.8 (sh 0.3)
+  -     Condorcet            fayda  87.3  cond  62.4  tasarim farki  +9.8 (sh 0.3)
+
+[5 aday]
+  panel karari panel verir   fayda  98.2  cond  89.4  tasarim farki  -1.2 (sh 0.1)
+  panel STAR                 fayda  97.1  cond  87.0  tasarim farki  -0.2 (sh 0.1)
+  panel tek oy               fayda  97.1  cond  86.6  tasarim farki  -0.1 (sh 0.1)
+  panel iki turlu            fayda  97.1  cond  87.0  tasarim farki  -0.1 (sh 0.1)
+  panel IRV                  fayda  97.1  cond  87.0  tasarim farki  -0.1 (sh 0.1)
+  panel Condorcet            fayda  97.0  cond  87.0  tasarim farki  -0.0 (sh 0.0)
+  panel eleme+Condorcet      fayda  97.0  cond  87.0  tasarim farki  +0.0 (sh 0.0)
+  panel onay                 fayda  96.9  cond  86.3  tasarim farki  +0.1 (sh 0.1)
+  -     eleme+Condorcet      fayda  87.7  cond  71.4  tasarim farki  +9.2 (sh 0.4)
+  -     Condorcet            fayda  87.7  cond  71.2  tasarim farki  +9.3 (sh 0.4)
+  -     tek oy               fayda  87.7  cond  71.0  tasarim farki  +9.3 (sh 0.4)
+  -     iki turlu            fayda  87.6  cond  71.2  tasarim farki  +9.3 (sh 0.4)
+  -     IRV                  fayda  87.6  cond  71.2  tasarim farki  +9.3 (sh 0.4)
+  -     onay                 fayda  87.6  cond  71.0  tasarim farki  +9.4 (sh 0.4)
+  -     STAR                 fayda  87.5  cond  71.1  tasarim farki  +9.4 (sh 0.4)
+
+[15 aday]
+  panel karari panel verir   fayda  98.3  cond  84.0  tasarim farki  -1.1 (sh 0.1)
+  panel STAR                 fayda  97.4  cond  81.4  tasarim farki  -0.3 (sh 0.1)
+  panel Condorcet            fayda  97.3  cond  81.3  tasarim farki  -0.1 (sh 0.1)
+  panel IRV                  fayda  97.3  cond  80.9  tasarim farki  -0.1 (sh 0.1)
+  panel iki turlu            fayda  97.3  cond  80.9  tasarim farki  -0.1 (sh 0.1)
+  panel tek oy               fayda  97.3  cond  80.4  tasarim farki  -0.1 (sh 0.1)
+  panel eleme+Condorcet      fayda  97.2  cond  81.5  tasarim farki  +0.0 (sh 0.0)
+  panel onay                 fayda  97.1  cond  80.3  tasarim farki  +0.1 (sh 0.1)
+  -     STAR                 fayda  87.6  cond  58.4  tasarim farki  +9.5 (sh 0.3)
+  -     IRV                  fayda  87.4  cond  57.9  tasarim farki  +9.7 (sh 0.3)
+  -     iki turlu            fayda  87.4  cond  57.8  tasarim farki  +9.7 (sh 0.3)
+  -     Condorcet            fayda  87.4  cond  57.9  tasarim farki  +9.7 (sh 0.3)
+  -     tek oy               fayda  87.4  cond  57.8  tasarim farki  +9.7 (sh 0.3)
+  -     onay                 fayda  87.3  cond  57.9  tasarim farki  +9.9 (sh 0.3)
+  -     eleme+Condorcet      fayda  87.1  cond  58.2  tasarim farki +10.1 (sh 0.3)
+
+[1 boyut]
+  panel STAR                 fayda  96.6  cond  80.6  tasarim farki  -0.5 (sh 0.1)
+  panel karari panel verir   fayda  96.5  cond  83.8  tasarim farki  -0.3 (sh 0.2)
+  panel tek oy               fayda  96.5  cond  79.4  tasarim farki  -0.3 (sh 0.1)
+  panel onay                 fayda  96.4  cond  79.7  tasarim farki  -0.2 (sh 0.1)
+  panel Condorcet            fayda  96.4  cond  82.0  tasarim farki  -0.2 (sh 0.0)
+  panel iki turlu            fayda  96.3  cond  80.4  tasarim farki  -0.1 (sh 0.1)
+  panel IRV                  fayda  96.3  cond  80.3  tasarim farki  -0.1 (sh 0.1)
+  panel eleme+Condorcet      fayda  96.2  cond  82.2  tasarim farki  +0.0 (sh 0.0)
+  -     tek oy               fayda  86.9  cond  61.7  tasarim farki  +9.3 (sh 0.3)
+  -     STAR                 fayda  86.8  cond  62.2  tasarim farki  +9.3 (sh 0.3)
+  -     iki turlu            fayda  86.7  cond  62.0  tasarim farki  +9.5 (sh 0.3)
+  -     Condorcet            fayda  86.7  cond  62.2  tasarim farki  +9.5 (sh 0.3)
+  -     IRV                  fayda  86.7  cond  61.9  tasarim farki  +9.5 (sh 0.3)
+  -     eleme+Condorcet      fayda  86.6  cond  62.2  tasarim farki  +9.6 (sh 0.3)
+  -     onay                 fayda  86.4  cond  61.5  tasarim farki  +9.8 (sh 0.3)
+
+[4 boyut]
+  panel karari panel verir   fayda  98.4  cond  85.3  tasarim farki  -0.9 (sh 0.1)
+  panel STAR                 fayda  97.6  cond  83.2  tasarim farki  -0.2 (sh 0.1)
+  panel IRV                  fayda  97.6  cond  83.1  tasarim farki  -0.2 (sh 0.1)
+  panel tek oy               fayda  97.6  cond  82.9  tasarim farki  -0.1 (sh 0.1)
+  panel iki turlu            fayda  97.6  cond  83.1  tasarim farki  -0.1 (sh 0.1)
+  panel Condorcet            fayda  97.5  cond  82.9  tasarim farki  -0.1 (sh 0.0)
+  panel eleme+Condorcet      fayda  97.5  cond  82.8  tasarim farki  +0.0 (sh 0.0)
+  panel onay                 fayda  97.2  cond  81.8  tasarim farki  +0.3 (sh 0.1)
+  -     iki turlu            fayda  87.8  cond  62.5  tasarim farki  +9.7 (sh 0.3)
+  -     STAR                 fayda  87.8  cond  62.3  tasarim farki  +9.7 (sh 0.3)
+  -     tek oy               fayda  87.8  cond  62.3  tasarim farki  +9.7 (sh 0.3)
+  -     IRV                  fayda  87.8  cond  62.5  tasarim farki  +9.7 (sh 0.3)
+  -     Condorcet            fayda  87.7  cond  62.4  tasarim farki  +9.7 (sh 0.3)
+  -     eleme+Condorcet      fayda  87.6  cond  62.4  tasarim farki  +9.9 (sh 0.3)
+  -     onay                 fayda  87.2  cond  61.9  tasarim farki +10.3 (sh 0.3)
+
+[panel siradan bilgili]
+  panel STAR                 fayda  96.5  cond  80.1  tasarim farki  -0.1 (sh 0.1)
+  panel Condorcet            fayda  96.5  cond  80.3  tasarim farki  -0.0 (sh 0.1)
+  panel IRV                  fayda  96.4  cond  79.7  tasarim farki  -0.0 (sh 0.1)
+  panel iki turlu            fayda  96.4  cond  79.7  tasarim farki  -0.0 (sh 0.1)
+  panel eleme+Condorcet      fayda  96.4  cond  80.5  tasarim farki  +0.0 (sh 0.0)
+  panel tek oy               fayda  96.4  cond  79.5  tasarim farki  +0.0 (sh 0.1)
+  panel karari panel verir   fayda  96.3  cond  78.2  tasarim farki  +0.2 (sh 0.1)
+  panel onay                 fayda  96.1  cond  79.2  tasarim farki  +0.3 (sh 0.1)
+  -     Condorcet            fayda  87.4  cond  63.0  tasarim farki  +9.0 (sh 0.2)
+  -     tek oy               fayda  87.3  cond  62.2  tasarim farki  +9.1 (sh 0.2)
+  -     STAR                 fayda  87.3  cond  62.6  tasarim farki  +9.1 (sh 0.2)
+  -     eleme+Condorcet      fayda  87.3  cond  63.0  tasarim farki  +9.1 (sh 0.3)
+  -     iki turlu            fayda  87.3  cond  62.4  tasarim farki  +9.1 (sh 0.3)
+  -     IRV                  fayda  87.2  cond  62.2  tasarim farki  +9.2 (sh 0.2)
+  -     onay                 fayda  87.1  cond  62.2  tasarim farki  +9.3 (sh 0.3)
+
+[panel halktan daha yanli]
+  -     Condorcet            fayda  87.4  cond  63.0  tasarim farki  -4.6 (sh 0.3)
+  -     tek oy               fayda  87.3  cond  62.2  tasarim farki  -4.5 (sh 0.4)
+  -     STAR                 fayda  87.3  cond  62.6  tasarim farki  -4.5 (sh 0.3)
+  -     eleme+Condorcet      fayda  87.3  cond  63.0  tasarim farki  -4.5 (sh 0.4)
+  -     iki turlu            fayda  87.3  cond  62.4  tasarim farki  -4.4 (sh 0.4)
+  -     IRV                  fayda  87.2  cond  62.2  tasarim farki  -4.4 (sh 0.4)
+  -     onay                 fayda  87.1  cond  62.2  tasarim farki  -4.3 (sh 0.3)
+  panel eleme+Condorcet      fayda  82.8  cond  55.7  tasarim farki  +0.0 (sh 0.0)
+  panel Condorcet            fayda  82.6  cond  55.4  tasarim farki  +0.2 (sh 0.1)
+  panel STAR                 fayda  82.6  cond  55.1  tasarim farki  +0.3 (sh 0.2)
+  panel iki turlu            fayda  82.5  cond  55.1  tasarim farki  +0.3 (sh 0.2)
+  panel onay                 fayda  82.5  cond  55.1  tasarim farki  +0.3 (sh 0.2)
+  panel IRV                  fayda  82.5  cond  55.1  tasarim farki  +0.3 (sh 0.1)
+  panel tek oy               fayda  82.4  cond  54.9  tasarim farki  +0.5 (sh 0.2)
+  panel karari panel verir   fayda  79.0  cond  50.9  tasarim farki  +3.8 (sh 0.3)
+
+[panele az guven]
+  panel karari panel verir   fayda  98.1  cond  85.2  tasarim farki  -5.3 (sh 0.2)
+  panel Condorcet            fayda  92.9  cond  72.0  tasarim farki  -0.1 (sh 0.1)
+  panel STAR                 fayda  92.8  cond  71.7  tasarim farki  -0.0 (sh 0.1)
+  panel tek oy               fayda  92.8  cond  71.5  tasarim farki  -0.0 (sh 0.1)
+  panel iki turlu            fayda  92.8  cond  71.5  tasarim farki  -0.0 (sh 0.1)
+  panel eleme+Condorcet      fayda  92.8  cond  72.1  tasarim farki  +0.0 (sh 0.0)
+  panel IRV                  fayda  92.8  cond  71.5  tasarim farki  +0.0 (sh 0.1)
+  panel onay                 fayda  92.5  cond  71.0  tasarim farki  +0.3 (sh 0.2)
+  -     Condorcet            fayda  87.4  cond  63.0  tasarim farki  +5.4 (sh 0.2)
+  -     tek oy               fayda  87.3  cond  62.2  tasarim farki  +5.5 (sh 0.2)
+  -     STAR                 fayda  87.3  cond  62.6  tasarim farki  +5.5 (sh 0.2)
+  -     eleme+Condorcet      fayda  87.3  cond  63.0  tasarim farki  +5.5 (sh 0.2)
+  -     iki turlu            fayda  87.3  cond  62.4  tasarim farki  +5.5 (sh 0.2)
+  -     IRV                  fayda  87.2  cond  62.2  tasarim farki  +5.6 (sh 0.2)
+  -     onay                 fayda  87.1  cond  62.2  tasarim farki  +5.7 (sh 0.2)
+
+[panel %20 ele gecmis]
+  panel tek oy               fayda  96.5  cond  80.2  tasarim farki  -0.3 (sh 0.1)  kayirilan  1.2
+  panel STAR                 fayda  96.3  cond  80.2  tasarim farki  -0.2 (sh 0.1)  kayirilan  1.4
+  panel Condorcet            fayda  96.3  cond  80.5  tasarim farki  -0.2 (sh 0.1)  kayirilan  1.4
+  panel iki turlu            fayda  96.3  cond  79.9  tasarim farki  -0.1 (sh 0.1)  kayirilan  1.3
+  panel IRV                  fayda  96.2  cond  79.8  tasarim farki  -0.1 (sh 0.1)  kayirilan  1.3
+  panel eleme+Condorcet      fayda  96.1  cond  80.4  tasarim farki  +0.0 (sh 0.0)  kayirilan  1.7
+  panel onay                 fayda  95.9  cond  79.0  tasarim farki  +0.3 (sh 0.1)  kayirilan  1.3
+  panel karari panel verir   fayda  92.0  cond  69.5  tasarim farki  +4.1 (sh 0.2)  kayirilan  4.6
+  -     Condorcet            fayda  87.4  cond  63.0  tasarim farki  +8.7 (sh 0.3)  kayirilan  2.7
+  -     tek oy               fayda  87.3  cond  62.2  tasarim farki  +8.8 (sh 0.2)  kayirilan  2.6
+  -     STAR                 fayda  87.3  cond  62.6  tasarim farki  +8.8 (sh 0.2)  kayirilan  2.6
+  -     eleme+Condorcet      fayda  87.3  cond  63.0  tasarim farki  +8.8 (sh 0.3)  kayirilan  2.8
+  -     iki turlu            fayda  87.3  cond  62.4  tasarim farki  +8.9 (sh 0.3)  kayirilan  2.7
+  -     IRV                  fayda  87.2  cond  62.2  tasarim farki  +8.9 (sh 0.2)  kayirilan  2.7
+  -     onay                 fayda  87.1  cond  62.2  tasarim farki  +9.0 (sh 0.3)  kayirilan  2.7
+
+[panel %40 ele gecmis]
+  panel STAR                 fayda  93.0  cond  72.6  tasarim farki  -0.4 (sh 0.1)  kayirilan  4.5
+  panel tek oy               fayda  93.0  cond  72.2  tasarim farki  -0.3 (sh 0.1)  kayirilan  4.4
+  panel IRV                  fayda  92.8  cond  71.9  tasarim farki  -0.2 (sh 0.1)  kayirilan  4.5
+  panel iki turlu            fayda  92.8  cond  71.9  tasarim farki  -0.1 (sh 0.1)  kayirilan  4.5
+  panel Condorcet            fayda  92.8  cond  72.1  tasarim farki  -0.1 (sh 0.1)  kayirilan  4.7
+  panel eleme+Condorcet      fayda  92.7  cond  72.0  tasarim farki  +0.0 (sh 0.0)  kayirilan  4.8
+  panel onay                 fayda  92.5  cond  71.5  tasarim farki  +0.1 (sh 0.1)  kayirilan  4.5
+  -     Condorcet            fayda  87.4  cond  63.0  tasarim farki  +5.2 (sh 0.2)  kayirilan  2.7
+  -     tek oy               fayda  87.3  cond  62.2  tasarim farki  +5.3 (sh 0.2)  kayirilan  2.6
+  -     STAR                 fayda  87.3  cond  62.6  tasarim farki  +5.3 (sh 0.3)  kayirilan  2.6
+  -     eleme+Condorcet      fayda  87.3  cond  63.0  tasarim farki  +5.3 (sh 0.3)  kayirilan  2.8
+  -     iki turlu            fayda  87.3  cond  62.4  tasarim farki  +5.4 (sh 0.3)  kayirilan  2.7
+  -     IRV                  fayda  87.2  cond  62.2  tasarim farki  +5.4 (sh 0.2)  kayirilan  2.7
+  -     onay                 fayda  87.1  cond  62.2  tasarim farki  +5.5 (sh 0.3)  kayirilan  2.7
+  panel karari panel verir   fayda  53.5  cond  27.3  tasarim farki +39.2 (sh 0.5)  kayirilan 46.0
+
+[panel %60 ele gecmis]
+  -     Condorcet            fayda  87.4  cond  63.0  tasarim farki -78.5 (sh 0.6)  kayirilan  2.7
+  -     tek oy               fayda  87.3  cond  62.2  tasarim farki -78.4 (sh 0.6)  kayirilan  2.6
+  -     STAR                 fayda  87.3  cond  62.6  tasarim farki -78.4 (sh 0.6)  kayirilan  2.6
+  -     eleme+Condorcet      fayda  87.3  cond  63.0  tasarim farki -78.4 (sh 0.6)  kayirilan  2.8
+  -     iki turlu            fayda  87.3  cond  62.4  tasarim farki -78.4 (sh 0.6)  kayirilan  2.7
+  -     IRV                  fayda  87.2  cond  62.2  tasarim farki -78.3 (sh 0.6)  kayirilan  2.7
+  -     onay                 fayda  87.1  cond  62.2  tasarim farki -78.2 (sh 0.6)  kayirilan  2.7
+  panel eleme+Condorcet      fayda   8.9  cond   2.5  tasarim farki  +0.0 (sh 0.0)  kayirilan 85.0
+  panel Condorcet            fayda   8.7  cond   2.4  tasarim farki  +0.2 (sh 0.1)  kayirilan 85.3
+  panel onay                 fayda   8.7  cond   2.4  tasarim farki  +0.3 (sh 0.2)  kayirilan 85.2
+  panel iki turlu            fayda   8.5  cond   2.4  tasarim farki  +0.4 (sh 0.1)  kayirilan 85.5
+  panel IRV                  fayda   8.5  cond   2.4  tasarim farki  +0.4 (sh 0.1)  kayirilan 85.5
+  panel STAR                 fayda   8.3  cond   2.4  tasarim farki  +0.6 (sh 0.2)  kayirilan 85.8
+  panel tek oy               fayda   7.7  cond   2.3  tasarim farki  +1.2 (sh 0.2)  kayirilan 86.3
+  panel karari panel verir   fayda  -7.8  cond   0.2  tasarim farki +16.7 (sh 0.8)  kayirilan 100.0
+
+[%40 ele gecmis, ortalama]
+  -     Condorcet            fayda  87.4  cond  63.0  tasarim farki -29.6 (sh 0.4)  kayirilan  2.7
+  -     tek oy               fayda  87.3  cond  62.2  tasarim farki -29.5 (sh 0.4)  kayirilan  2.6
+  -     STAR                 fayda  87.3  cond  62.6  tasarim farki -29.5 (sh 0.4)  kayirilan  2.6
+  -     eleme+Condorcet      fayda  87.3  cond  63.0  tasarim farki -29.5 (sh 0.4)  kayirilan  2.8
+  -     iki turlu            fayda  87.3  cond  62.4  tasarim farki -29.5 (sh 0.4)  kayirilan  2.7
+  -     IRV                  fayda  87.2  cond  62.2  tasarim farki -29.4 (sh 0.4)  kayirilan  2.7
+  -     onay                 fayda  87.1  cond  62.2  tasarim farki -29.3 (sh 0.4)  kayirilan  2.7
+  panel eleme+Condorcet      fayda  57.8  cond  25.0  tasarim farki  +0.0 (sh 0.0)  kayirilan 32.6
+  panel Condorcet            fayda  57.4  cond  24.6  tasarim farki  +0.5 (sh 0.2)  kayirilan 33.0
+  panel STAR                 fayda  57.0  cond  24.4  tasarim farki  +0.8 (sh 0.3)  kayirilan 33.6
+  panel onay                 fayda  57.0  cond  24.3  tasarim farki  +0.8 (sh 0.3)  kayirilan 33.2
+  panel IRV                  fayda  56.9  cond  24.2  tasarim farki  +0.9 (sh 0.2)  kayirilan 33.5
+  panel iki turlu            fayda  56.8  cond  24.1  tasarim farki  +1.0 (sh 0.2)  kayirilan 33.5
+  panel tek oy               fayda  56.6  cond  24.2  tasarim farki  +1.2 (sh 0.3)  kayirilan 34.2
+  panel karari panel verir   fayda   1.3  cond   1.3  tasarim farki +56.5 (sh 0.7)  kayirilan 92.8
+
+[tam siralama]
+  panel karari panel verir   fayda  98.1  cond  85.2  tasarim farki  -1.0 (sh 0.1)
+  panel STAR                 fayda  97.3  cond  83.3  tasarim farki  -0.2 (sh 0.1)
+  panel tek oy               fayda  97.2  cond  82.5  tasarim farki  -0.1 (sh 0.1)
+  panel Condorcet            fayda  97.1  cond  83.0  tasarim farki  -0.0 (sh 0.0)
+  panel eleme+Condorcet      fayda  97.1  cond  83.1  tasarim farki  +0.0 (sh 0.0)
+  panel iki turlu            fayda  97.1  cond  82.3  tasarim farki  +0.0 (sh 0.1)
+  panel IRV                  fayda  97.1  cond  82.3  tasarim farki  +0.0 (sh 0.1)
+  panel onay                 fayda  97.0  cond  82.2  tasarim farki  +0.1 (sh 0.1)
+  -     tek oy               fayda  87.3  cond  62.2  tasarim farki  +9.8 (sh 0.2)
+  -     STAR                 fayda  87.3  cond  62.6  tasarim farki  +9.8 (sh 0.2)
+  -     eleme+Condorcet      fayda  87.3  cond  63.0  tasarim farki  +9.8 (sh 0.3)
+  -     Condorcet            fayda  87.3  cond  62.9  tasarim farki  +9.8 (sh 0.3)
+  -     iki turlu            fayda  87.3  cond  62.4  tasarim farki  +9.8 (sh 0.3)
+  -     IRV                  fayda  87.3  cond  62.4  tasarim farki  +9.8 (sh 0.3)
+  -     onay                 fayda  87.1  cond  62.2  tasarim farki +10.0 (sh 0.3)
+
+real	0m37.661s

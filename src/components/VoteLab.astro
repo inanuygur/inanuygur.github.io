@@ -1,0 +1,252 @@
+---
+import type { Locale } from '../i18n/ui';
+import { voteText } from '../i18n/vote-lab';
+import curve from '../../scripts/voting-sim/results/curve.json';
+import '../styles/lab.css';
+
+const { sim: L, noscript, numberLocale } = voteText[(Astro.currentLocale ?? 'en') as Locale];
+const lines = ['plurality', 'staged', 'panelPlurality', 'panelStaged'] as const;
+const num = (v: number) => v.toLocaleString(numberLocale, { minimumFractionDigits: 1 });
+---
+
+<section class="klab graph-lab hud vlab" data-vlab aria-label={L.label}>
+  <div class="klab-presets" role="group" aria-label={L.presetsLabel}>
+    {Object.entries(L.presets).map(([id, label]) => <button type="button" class="pill" data-preset={id}>{label}</button>)}
+  </div>
+
+  <form class="klab-controls" autocomplete="off">
+    <label>
+      <span>{L.quality} <output data-out="quality"></output></span>
+      <input type="range" name="quality" min="0" max="1" step="0.05" />
+      <small class="klab-note">{L.qualityEnds}</small>
+    </label>
+    <label>
+      <span>{L.candidates} <output data-out="candidates"></output></span>
+      <input type="range" name="candidates" min="3" max="15" step="1" />
+    </label>
+    <label>
+      <span>{L.tactical} <output data-out="tactical"></output></span>
+      <input type="range" name="tactical" min="0" max="1" step="0.1" />
+    </label>
+    <label>
+      <span>{L.panel}</span>
+      <select name="panel">{Object.entries(L.panels).map(([id, label]) => <option value={id}>{label}</option>)}</select>
+    </label>
+    <label>
+      <span>{L.captured} <output data-out="captured"></output></span>
+      <input type="range" name="captured" min="0" max="15" step="1" />
+    </label>
+  </form>
+
+  <figure class="vlab-bars">
+    <figcaption>{L.barsTitle}</figcaption>
+    <ul class="klab-legend" aria-label={L.legend}>
+      <li><i class="g-swatch"></i>{L.without}</li>
+      <li><i class="g-swatch g-c2"></i>{L.withPanel}</li>
+    </ul>
+    <div class="klab-plot" data-plot="bars"></div>
+    <p class="vlab-best" data-best></p>
+    <p class="klab-note" data-progress></p>
+  </figure>
+
+  <figure class="vlab-curve">
+    <figcaption>{L.curveTitle}</figcaption>
+    <ul class="klab-legend" aria-label={L.legend}>
+      {lines.map((id) => <li><i class={`vlab-key vlab-${id}`}></i>{L.designs[id]}</li>)}
+    </ul>
+    <div class="klab-plot" data-plot="curve"></div>
+    <p class="klab-note">{L.curveNote}</p>
+    <details>
+      <summary>{L.tableToggle}</summary>
+      <div class="klab-table" tabindex="0" role="region" aria-label={L.tableLabel}>
+        <table>
+          <thead><tr><th>{L.weight}</th>{lines.map((id) => <th>{L.designs[id]}</th>)}</tr></thead>
+          <tbody>{curve.beta.map((b, i) => <tr><td>{b.toLocaleString(numberLocale)}</td>{lines.map((id) => <td>{num(curve[id][i])}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+    </details>
+  </figure>
+  <noscript><p>{noscript}</p></noscript>
+</section>
+
+<script>
+  import curve from '../../scripts/voting-sim/results/curve.json';
+  import { Efficiency, designs, simulate, type Design, type Model } from '../lib/voting';
+  import { Plot, formatters, path, svgIn } from '../lib/lab-plot';
+  import { voteText } from '../i18n/vote-lab';
+
+  const { sim: L, numberLocale } = voteText[document.documentElement.lang === 'tr' ? 'tr' : 'en'];
+  const { num } = formatters(numberLocale);
+
+  const ELECTIONS = 1000;
+  const BUDGET_MS = 12;
+  const PANEL_SIZE = 25;
+  const ROW = 44;
+  const LINES = ['plurality', 'staged', 'panelPlurality', 'panelStaged'] as const;
+  const PANELS = {
+    expert: { panelNoise: 0.5, panelShared: 0 },
+    plain: { panelNoise: 1, panelShared: 0 },
+    same: { panelNoise: 1, panelShared: 0.3 },
+    biased: { panelNoise: 1, panelShared: 0.7 },
+  };
+  interface State { quality: number; candidates: number; tactical: number; panel: keyof typeof PANELS; captured: number }
+  const BASE: State = { quality: 1, candidates: 10, tactical: 0.5, panel: 'expert', captured: 0 };
+  const PRESETS: Record<string, Partial<State>> = {
+    views: { quality: 0 },
+    facts: {},
+    crowded: { quality: 0, candidates: 15 },
+    biased: { panel: 'biased' },
+    captured: { captured: 10 },
+  };
+  const hasPanel = (d: Design) => d.startsWith('panel');
+
+  function setup(root: HTMLElement) {
+    const $ = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+    const form = $<HTMLFormElement>('form');
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement;
+    const barsHost = $<HTMLElement>('[data-plot="bars"]');
+    const bars = svgIn(barsHost, L.barsTitle, 'img');
+    const plot = new Plot($<HTMLElement>('[data-plot="curve"]'), `${L.curveTitle}. ${L.keyboardHint}`, (v) => v.toLocaleString(numberLocale));
+    let state: State = { ...BASE, quality: 0 };
+    let total = new Efficiency();
+    let frame = 0;
+    let visible = false;
+
+    const model = (): Model => ({
+      candidates: state.candidates, quality: state.quality, tactical: state.tactical, captured: state.captured, ...PANELS[state.panel],
+    });
+
+    function restart() {
+      total = new Efficiency();
+      writeForm();
+      drawCurve();
+      cancelAnimationFrame(frame);
+      if (visible) frame = requestAnimationFrame(step);
+    }
+
+    function step() {
+      const settings = model();
+      const end = performance.now() + BUDGET_MS;
+      while (total.count < ELECTIONS && performance.now() < end) total.add(simulate(settings, 7919 * total.count + 13));
+      drawBars();
+      if (total.count < ELECTIONS) frame = requestAnimationFrame(step);
+    }
+
+    function writeForm() {
+      const percent = (v: number) => L.percent(num(100 * v, 0));
+      const outs = {
+        quality: num(state.quality, 2), candidates: String(state.candidates), tactical: percent(state.tactical), captured: percent(state.captured / PANEL_SIZE),
+      };
+      for (const [name, text] of Object.entries(outs)) {
+        $(`[data-out="${name}"]`).textContent = text;
+        field(name).setAttribute('aria-valuetext', text);
+      }
+      for (const name of Object.keys(BASE) as (keyof State)[]) field(name).value = String(state[name]);
+    }
+
+    function drawBars() {
+      const w = barsHost.clientWidth;
+      if (!w || !total.count) return;
+      const [left, right] = [2, 104];
+      const span = w - left - right;
+      const results = designs.map((name) => ({ name, ...total.of(name) }));
+      const low = results.some((r) => r.value < 0) ? -10 : 0;
+      const X = (v: number) => left + ((Math.max(low, v) - low) / (100 - low)) * span;
+      const h = designs.length * ROW + 20;
+      const top = num(Math.max(...results.map((r) => r.value)));
+      const leaders = results.filter((r) => num(r.value) === top).map((r) => L.designs[r.name]);
+      const grid = [0, 25, 50, 75, 100].map((v) =>
+        `<path class="k-grid" d="M${X(v)} 0V${h - 18}"/><text class="k-tick" x="${X(v)}" y="${h - 4}" text-anchor="middle">${v}</text>`).join('');
+      const rows = results.map(({ name, value, error }, i) => {
+        const y = i * ROW;
+        const [a, b] = [X(Math.min(0, value)), X(Math.max(0, value))];
+        const [lo, hi] = [X(value - 2 * error), X(Math.min(100, value + 2 * error))];
+        return `<text class="vlab-name" x="${X(0) + 1}" y="${y + 15}">${L.designs[name]}</text>` +
+          `<rect class="${hasPanel(name) ? 'vlab-with' : 'vlab-without'}" x="${a}" y="${y + 21}" width="${Math.max(1, b - a)}" height="13" rx="3"/>` +
+          `<path class="vlab-error" d="M${lo} ${y + 27.5}H${hi}M${lo} ${y + 24}v7M${hi} ${y + 24}v7"/>` +
+          `<text class="vlab-value" x="${w}" y="${y + 32}" text-anchor="end">${num(value)} ± ${num(2 * error)}</text>`;
+      }).join('');
+      bars.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      bars.setAttribute('height', String(h));
+      bars.setAttribute('aria-label', `${L.barsTitle}. ${results.map((r) => `${L.designs[r.name]} ${num(r.value)}`).join(', ')}`);
+      bars.innerHTML = grid + rows;
+      $('[data-best]').textContent = L.best(leaders, top);
+      $('[data-progress]').textContent = L.progress(total.count.toLocaleString(numberLocale), ELECTIONS.toLocaleString(numberLocale));
+    }
+
+    function drawCurve() {
+      plot.draw({
+        height: 260, x: [0, 1], y: [82, 100.5], xTicks: [0, 0.2, 0.4, 0.6, 0.8, 1], yTicks: [85, 90, 95, 100],
+        count: curve.beta.length, xAt: (i) => curve.beta[i],
+        title: (i) => L.curveAt(curve.beta[i].toLocaleString(numberLocale)),
+        rows: (i) => LINES.map((id) => ({ key: `vlab-key vlab-${id}`, name: L.designs[id], value: num(curve[id][i]) })),
+        body: (X, Y, box) =>
+          `<path class="vlab-now" d="M${X(state.quality)} ${box.t}V${box.b}"/>` +
+          LINES.map((id) => `<path class="vlab-line vlab-${id}" d="${path(curve[id].map((v, i): [number, number] => [X(curve.beta[i]), Y(v)]))}"/>`).join(''),
+        pick: (i) => {
+          state.quality = curve.beta[i];
+          restart();
+        },
+      });
+    }
+
+    form.addEventListener('input', () => {
+      state = {
+        quality: Number(field('quality').value), candidates: Number(field('candidates').value), tactical: Number(field('tactical').value),
+        panel: field('panel').value as State['panel'], captured: Number(field('captured').value),
+      };
+      restart();
+    });
+    form.addEventListener('submit', (e) => e.preventDefault());
+    root.querySelectorAll<HTMLElement>('[data-preset]').forEach((b) => b.addEventListener('click', () => {
+      state = { ...BASE, ...PRESETS[b.dataset.preset!] };
+      restart();
+    }));
+    let width = 0;
+    new ResizeObserver(() => {
+      if (root.clientWidth === width) return;
+      width = root.clientWidth;
+      drawBars();
+      drawCurve();
+    }).observe(root);
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      cancelAnimationFrame(frame);
+      if (visible) frame = requestAnimationFrame(step);
+    }, { rootMargin: '200px' }).observe(root);
+    restart();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-vlab]').forEach(setup);
+</script>
+
+<style is:global>
+  .vlab { display: grid; gap: 1.5rem 2.2rem; }
+  .vlab > * { min-width: 0; }
+  .vlab > .klab-presets { grid-column: 1 / -1; margin: 0; }
+  .vlab > figure { margin: 0; }
+  .vlab > .vlab-curve { grid-column: 1 / -1; }
+  .vlab small { display: block; }
+  .vlab [data-plot='curve'] svg { cursor: pointer; }
+  .vlab-name { fill: var(--text); font-family: var(--font); font-size: 13.5px; paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+  .vlab-value { fill: var(--text); font-family: var(--font); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .vlab-without { fill: var(--g1); }
+  .vlab-with { fill: var(--g2); }
+  .vlab-error { fill: none; stroke: var(--text); stroke-width: 1.5; }
+  .vlab-best { margin: 0.6rem 0 0; font-weight: 600; color: var(--text); }
+  .vlab-now { stroke: var(--text); stroke-width: 1.5; stroke-opacity: 0.5; }
+  .vlab-line { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+  .vlab-line.vlab-plurality, .vlab-line.vlab-staged { stroke: var(--g1); }
+  .vlab-line.vlab-panelPlurality, .vlab-line.vlab-panelStaged { stroke: var(--g2); }
+  .vlab-line.vlab-plurality, .vlab-line.vlab-panelPlurality { stroke-dasharray: 6 5; }
+  .vlab-key { display: inline-block; flex: none; width: 24px; height: 0; border-top: 3px solid var(--g1); }
+  .vlab-key.vlab-panelPlurality, .vlab-key.vlab-panelStaged { border-color: var(--g2); }
+  .vlab-key.vlab-plurality, .vlab-key.vlab-panelPlurality { border-top-style: dashed; }
+  /* Bars right above the sliders, so both fit on one phone screen. */
+  @media (max-width: 819px) {
+    .vlab > .vlab-bars { order: 1; }
+    .vlab > .klab-controls { order: 2; }
+    .vlab > .vlab-curve { order: 3; }
+  }
+  @media (min-width: 820px) { .vlab { grid-template-columns: 270px minmax(0, 1fr); } }
+</style>
