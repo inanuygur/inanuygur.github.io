@@ -1,0 +1,108 @@
+---
+import type { Locale } from '../i18n/ui';
+import { twinText } from '../i18n/graph-views';
+import { profile, TWIN_1, TWIN_1_LAYOUT, TWIN_2, TWIN_2_LAYOUT, type Profile } from '../lib/coloring';
+import { drawGraph } from '../lib/graph-draw';
+import '../styles/lab.css';
+
+const L = twinText[(Astro.currentLocale ?? 'en') as Locale];
+
+const figures = [
+  { name: 'G1', graph: TWIN_1, layout: TWIN_1_LAYOUT },
+  { name: 'G2', graph: TWIN_2, layout: TWIN_2_LAYOUT },
+].map(({ name, graph, layout }) => ({
+  name,
+  label: L.graphLabel(name, graph.edges.map(([a, b]) => `${a}-${b}`).join(', ')),
+  svg: drawGraph(graph, layout, { width: 320, height: 180, r: 13, node: (id) => ({ label: id }) }),
+}));
+
+const [first, second] = [profile(TWIN_1), profile(TWIN_2)];
+const show = (value: Profile[keyof Profile]) => (value === null ? L.none : Array.isArray(value) ? value.join(', ') : String(value));
+const rows = (Object.keys(L.rows) as (keyof Profile)[]).map((key) => {
+  const values = [show(first[key]), show(second[key])];
+  return { title: L.rows[key], values, differs: values[0] !== values[1] };
+});
+---
+
+<section class="klab graph-lab tlab hud" data-tlab aria-label={L.label}>
+  <div class="klab-presets">
+    <button type="button" class="pill" data-colors aria-pressed="false">{L.show}</button>
+  </div>
+
+  <div class="tlab-pair">
+    {figures.map((f) => (
+      <figure>
+        <figcaption>{f.name}</figcaption>
+        <svg viewBox="0 0 320 180" role="img" aria-label={f.label} data-graph={f.name} set:html={f.svg} />
+      </figure>
+    ))}
+  </div>
+  <p class="klab-note tlab-why" data-why data-text={L.why} role="status"></p>
+
+  <div class="klab-table" role="region" aria-label={L.tableLabel}>
+    <table>
+      <thead><tr><th scope="col">{L.property}</th><th scope="col">G1</th><th scope="col">G2</th></tr></thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr class:list={{ 'tlab-diff': row.differs }}>
+            <th scope="row">{row.title}</th>
+            {row.values.map((v) => <td>{v}</td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+  import {
+    edgeKey, TWIN_1, TWIN_1_COLORS, TWIN_1_LAYOUT, TWIN_2, TWIN_2_COLORS, TWIN_2_LAYOUT, TWIN_2_ODD,
+  } from '../lib/coloring';
+  import { drawGraph } from '../lib/graph-draw';
+
+  const odd = new Set(TWIN_2_ODD.map((v, i) => edgeKey(v, TWIN_2_ODD[(i + 1) % TWIN_2_ODD.length])));
+  const FIGURES = {
+    G1: { graph: TWIN_1, layout: TWIN_1_LAYOUT, colors: TWIN_1_COLORS, hot: new Set<string>() },
+    G2: { graph: TWIN_2, layout: TWIN_2_LAYOUT, colors: TWIN_2_COLORS, hot: odd },
+  };
+
+  function setup(root: HTMLElement) {
+    const button = root.querySelector<HTMLButtonElement>('[data-colors]')!;
+    const why = root.querySelector<HTMLElement>('[data-why]')!;
+
+    function render(on: boolean) {
+      button.setAttribute('aria-pressed', String(on));
+      why.textContent = on ? why.dataset.text! : '';
+      for (const [name, f] of Object.entries(FIGURES)) {
+        root.querySelector(`[data-graph="${name}"]`)!.innerHTML = drawGraph(f.graph, f.layout, {
+          width: 320, height: 180, r: 13,
+          node: (id) => (on ? { label: String(f.colors.get(id)), name: id, color: f.colors.get(id) } : { label: id }),
+          edge: (a, b) => (on && f.hot.has(edgeKey(a, b)) ? 'g-hot' : ''),
+        });
+      }
+    }
+
+    button.addEventListener('click', () => render(button.getAttribute('aria-pressed') !== 'true'));
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-tlab]').forEach(setup);
+</script>
+
+<style is:global>
+  .tlab .tlab-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem 1.5rem; }
+  .tlab figure { width: 100%; max-width: 480px; margin: 0 auto; }
+  .tlab figcaption { text-align: center; }
+  .tlab .g-name { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; }
+  .tlab .tlab-why { min-height: 2.8em; margin: 0.6rem 0 0.8rem; text-align: center; }
+  .tlab .klab-table { max-height: none; margin: 0; }
+  .tlab table { margin: 0; }
+  .tlab th, .tlab td { vertical-align: top; }
+  .tlab tbody th { position: static; text-align: left; font-weight: 400; color: var(--muted); background: transparent; }
+  .tlab thead th:first-child { text-align: left; }
+  .tlab tbody th { border-left: 3px solid transparent; }
+  .tlab .tlab-diff th { border-left-color: var(--accent); color: var(--text); }
+  .tlab .tlab-diff th, .tlab .tlab-diff td { font-weight: 700; }
+  @media (min-width: 640px) {
+    .tlab .tlab-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>

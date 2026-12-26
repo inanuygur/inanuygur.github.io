@@ -1,0 +1,252 @@
+---
+import type { Locale } from '../i18n/ui';
+import { benchText } from '../i18n/coloring-bench';
+import '../styles/lab.css';
+
+const L = benchText[(Astro.currentLocale ?? 'en') as Locale];
+
+type Cell = number | '<0.01' | 'timeout' | 'skipped';
+interface Row { nodes?: number; density?: number; name?: string; g: Cell; h: Cell }
+interface Panel { id: 'clique' | 'color'; rows: Row[] }
+
+// Seconds, from the Python prototype with a 60 s time limit.
+const DATA: Panel[] = [
+  {
+    id: 'clique',
+    rows: [
+      { nodes: 91, density: 90, g: 0.15, h: '<0.01' },
+      { nodes: 164, density: 93, g: 'timeout', h: 0.01 },
+      { nodes: 280, density: 96, g: 'timeout', h: 0.02 },
+      { nodes: 640, density: 98, g: 'skipped', h: 0.08 },
+    ],
+  },
+  {
+    id: 'color',
+    rows: [
+      { nodes: 91, density: 90, g: 'timeout', h: 0.02 },
+      { nodes: 164, density: 93, g: 'timeout', h: 0.16 },
+      { nodes: 280, density: 96, g: 'skipped', h: 0.9 },
+      { nodes: 640, density: 98, g: 'skipped', h: 29 },
+      { nodes: 1221, g: 'skipped', h: 'timeout' },
+      { name: 'Kneser K(10,2)', g: 'timeout', h: 0.17 },
+    ],
+  },
+];
+
+const panels = DATA.map(({ id, rows }) => ({
+  id,
+  ...L.panels[id],
+  rows: rows.map(({ nodes, density, name, g, h }) => ({ label: name ? [name] : L.row(nodes!, density), g, h })),
+}));
+
+const cell = (v: Cell) => {
+  if (v === 'timeout') return L.timeout;
+  if (v === 'skipped') return '-';
+  const n = (v === '<0.01' ? 0.01 : v).toLocaleString(L.numberLocale);
+  return `${v === '<0.01' ? '<' : ''}${n} ${L.unit}`;
+};
+---
+
+<section class="klab cbench hud" data-cbench={JSON.stringify(panels)} aria-label={L.label}>
+  <ul class="klab-legend" aria-label={L.legend}>
+    <li><i class="k-dot cb-g"></i>{L.seriesG}</li>
+    <li><i class="k-dot cb-h"></i>{L.seriesH}</li>
+  </ul>
+
+  {panels.map((p) => (
+    <figure>
+      <figcaption>{p.title}</figcaption>
+      <p class="klab-note">{p.method}</p>
+      <div class="klab-plot" data-plot={p.id}></div>
+    </figure>
+  ))}
+
+  <p class="klab-note">{L.note}</p>
+  <details>
+    <summary>{L.tableToggle}</summary>
+    <div class="klab-table" tabindex="0" role="region" aria-label={L.tableLabel}>
+      <table>
+        <thead><tr>{L.columns.map((h) => <th>{h}</th>)}</tr></thead>
+        <tbody>
+          {panels.flatMap((p) => p.rows.map((r) => (
+            <tr><td>{r.label.join(' · ')}</td><td>{p.problem}</td><td>{cell(r.g)}</td><td>{cell(r.h)}</td></tr>
+          )))}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</section>
+
+<script>
+  import { benchText } from '../i18n/coloring-bench';
+
+  const L = benchText[document.documentElement.lang === 'tr' ? 'tr' : 'en'];
+
+  type Cell = number | '<0.01' | 'timeout' | 'skipped';
+  interface Row { label: string[]; g: Cell; h: Cell }
+  interface Panel { id: string; title: string; rows: Row[] }
+
+  const MIN = 0.005;
+  const LIMIT = 60;
+  const TICKS = [0.01, 0.1, 1, 10, LIMIT];
+  const ROW = 30;
+  const TOP = 20;
+  const FOOT = 22;
+
+  const num = (v: number) => v.toLocaleString(L.numberLocale);
+  const value = (v: Cell) => {
+    if (v === 'timeout') return L.timeoutFull;
+    if (v === 'skipped') return L.skippedFull;
+    return v === '<0.01' ? `<${num(0.01)} ${L.unit}` : `${num(v)} ${L.unit}`;
+  };
+
+  function draw(host: HTMLElement, panel: Panel) {
+    const w = host.clientWidth;
+    if (!w) return;
+    const narrow = w < 500;
+    const left = narrow ? 110 : 150;
+    // Status words live right of the limit line so they never cover a slow but finished dot.
+    const gutter = narrow ? 68 : 80;
+    const right = w - gutter;
+    const bottom = TOP + panel.rows.length * ROW;
+    const h = bottom + FOOT;
+    const x = (s: number) => left + (Math.log10(s / MIN) / Math.log10(LIMIT / MIN)) * (right - left);
+    const at = (v: Cell) => (v === 'skipped' ? null : v === 'timeout' ? right : x(v === '<0.01' ? 0.01 : v));
+    const text = (tx: number, ty: number, content: string, anchor = 'start', cls = 'k-tick') =>
+      `<text class="${cls}" x="${tx}" y="${ty}" text-anchor="${anchor}">${content}</text>`;
+
+    const units = (x(0.1) - x(0.01)) >= 56;
+    let edge = Infinity;
+    let axis = '';
+    for (const t of [...TICKS].reverse()) {
+      const label = units ? `${num(t)} ${L.unit}` : num(t);
+      const half = label.length * 3.3;
+      if (t !== LIMIT) axis += `<path class="k-grid" d="M${x(t)} ${TOP}V${bottom}"/>`;
+      if (x(t) + half + 3 > edge) continue;
+      edge = x(t) - half;
+      axis += text(x(t), bottom + 16, label, 'middle');
+    }
+    if (!units) axis += text(right + 16, bottom + 16, L.unit);
+
+    let rows = '';
+    let marks = '';
+    let hits = '';
+    panel.rows.forEach((row, i) => {
+      const y = TOP + i * ROW + ROW / 2;
+      if (i) rows += `<path class="cb-rule" d="M0 ${y - ROW / 2}H${w}"/>`;
+      const lines = narrow ? row.label : [row.label.join(' · ')];
+      lines.forEach((line, k) => {
+        rows += text(0, y + 4 + (k - (lines.length - 1) / 2) * 13, line, 'start', 'cb-label');
+      });
+      const [gx, hx] = [at(row.g), at(row.h)];
+      if (gx !== null && hx !== null) marks += `<path class="cb-gap" d="M${gx} ${y}H${hx}"/>`;
+
+      for (const key of ['g', 'h'] as const) {
+        const v = row[key];
+        const cx = at(v);
+        const series = key === 'g' ? L.seriesG : L.seriesH;
+        const name = row.label.join(' · ');
+        const data = `tabindex="0" role="img" aria-label="${name}, ${series}: ${value(v).replace('<', '&lt;')}" data-row="${i}" data-series="${key}"`;
+        if (cx === null) {
+          // With H at the limit line, the gutter is taken, so the G word moves inside the plot.
+          const inside = row.h === 'timeout';
+          const tx = inside ? right - 14 : right + 11;
+          const width = gutter - 11;
+          marks += text(tx, y + 4, L.skipped, inside ? 'end' : 'start');
+          hits += `<rect class="cb-hit" x="${inside ? tx - width : tx}" y="${y - 12}" width="${width}" height="24" ${data}/>`;
+          continue;
+        }
+        if (v === 'timeout') {
+          marks += `<path class="cb-tri cb-${key}" d="M${cx - 5} ${y - 6}L${cx + 7} ${y}L${cx - 5} ${y + 6}Z"/>` +
+            text(cx + 11, y + 4, L.timeout);
+        } else {
+          marks += `<circle class="cb-dot cb-${key}" cx="${cx}" cy="${y}" r="6"/>` +
+            (v === '<0.01' ? `<circle class="cb-hollow cb-${key}" cx="${cx}" cy="${y}" r="4"/>` : '');
+        }
+        if (panel.id === 'clique' && i === 0) {
+          const other = at(row[key === 'g' ? 'h' : 'g']) ?? 0;
+          const after = cx > other;
+          marks += text(cx + (after ? 10 : -10), y + 4, key.toUpperCase(), after ? 'start' : 'end', 'k-tick cb-direct');
+        }
+        hits += `<circle class="cb-hit" cx="${cx}" cy="${y}" r="12" ${data}/>`;
+      }
+    });
+
+    host.innerHTML =
+      `<svg viewBox="0 0 ${w} ${h}" height="${h}" role="group" aria-label="${panel.title}">` +
+      `${axis}${rows}<path class="cb-limit" d="M${right} ${TOP - 4}V${bottom}"/>` +
+      text(right, TOP - 8, L.limit, 'middle') +
+      `${marks}${hits}</svg><div class="klab-tip" hidden></div>`;
+
+    const tip = host.querySelector<HTMLElement>('.klab-tip')!;
+    const hide = () => { tip.hidden = true; };
+    host.querySelectorAll<SVGElement>('.cb-hit').forEach((hit) => {
+      const show = () => {
+        const i = Number(hit.dataset.row);
+        const key = hit.dataset.series as 'g' | 'h';
+        const row = panel.rows[i];
+        const title = document.createElement('p');
+        title.textContent = row.label.join(' · ');
+        const line = document.createElement('p');
+        const dot = document.createElement('i');
+        dot.className = `k-dot cb-${key}`;
+        const strong = document.createElement('strong');
+        strong.textContent = value(row[key]);
+        line.append(dot, key === 'g' ? L.seriesG : L.seriesH, strong);
+        tip.replaceChildren(title, line);
+        tip.hidden = false;
+        const box = hit.getBoundingClientRect();
+        const origin = host.getBoundingClientRect();
+        const mid = box.left + box.width / 2 - origin.left;
+        tip.style.left = `${Math.max(0, Math.min(w - tip.offsetWidth, mid - tip.offsetWidth / 2))}px`;
+        const above = box.top - origin.top - tip.offsetHeight - 4;
+        tip.style.top = `${above < -TOP ? box.bottom - origin.top + 4 : above}px`;
+      };
+      hit.addEventListener('pointerenter', show);
+      hit.addEventListener('focus', show);
+      hit.addEventListener('click', show);
+      hit.addEventListener('blur', hide);
+      // A touch "leaves" as soon as the finger lifts, so only a mouse closes the tooltip this way.
+      hit.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hide(); });
+      hit.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-cbench]').forEach((root) => {
+    const panels: Panel[] = JSON.parse(root.dataset.cbench!);
+    let width = 0;
+    new ResizeObserver(() => {
+      if (root.clientWidth === width) return;
+      width = root.clientWidth;
+      // Drawing changes the root's height, which must not happen inside the observer callback.
+      requestAnimationFrame(() => {
+        for (const panel of panels) draw(root.querySelector<HTMLElement>(`[data-plot="${panel.id}"]`)!, panel);
+      });
+    }).observe(root);
+    document.addEventListener('pointerdown', (e) => {
+      if ((e.target as Element).closest('.cb-hit')) return;
+      root.querySelectorAll<HTMLElement>('.klab-tip').forEach((tip) => { tip.hidden = true; });
+    });
+  });
+</script>
+
+<style is:global>
+  .cbench .cb-g { --cb-series: var(--k-measure); }
+  .cbench .cb-h { --cb-series: var(--k-filter); }
+  .cbench .k-dot { flex: none; width: 10px; height: 10px; background: var(--cb-series); }
+  .cbench figure > .klab-note { margin: 0 0 0.3rem; }
+  .cbench .cb-label { fill: var(--text); font-family: var(--font); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .cbench .cb-direct { font-weight: 600; }
+  .cbench .cb-rule { stroke: var(--border); stroke-width: 1; }
+  .cbench .cb-limit { stroke: var(--faint); stroke-width: 1; stroke-dasharray: 4 3; }
+  .cbench .cb-gap { stroke: var(--faint); stroke-width: 2; }
+  .cbench .cb-dot { fill: var(--cb-series); stroke: var(--bg); stroke-width: 2; }
+  .cbench .cb-hollow { fill: var(--bg); stroke: var(--cb-series); stroke-width: 2; }
+  .cbench .cb-tri { fill: var(--cb-series); stroke: var(--bg); stroke-width: 2; stroke-linejoin: round; paint-order: stroke; }
+  .cbench .cb-hit { fill: transparent; outline: none; }
+  .cbench .cb-hit:focus-visible { stroke: var(--focus); stroke-width: 2; }
+  .cbench .klab-tip[hidden] { display: none; }
+  .cbench .klab-tip { z-index: 3; }
+  .cbench .klab-table { max-height: none; }
+  .cbench .klab-table :is(th, td):nth-child(-n + 2) { text-align: left; }
+</style>

@@ -1,0 +1,59 @@
+---
+import '../styles/lab.css';
+
+interface Step { q: string; a: string; href: string }
+interface Props { steps: Step[]; caption: string; label: string }
+const { steps, caption, label } = Astro.props;
+---
+
+<nav class="idea-path graph-lab" aria-label={label}>
+  <ol>
+    {steps.map((s, i) => (
+      <li class={`ip-c${(i % 2) + 1}`}>
+        <a href={s.href}>
+          <span class="ip-node" aria-hidden="true">{i + 1}</span>
+          <span class="ip-q">{s.q}</span>
+          <span class="ip-a">{s.a}</span>
+        </a>
+      </li>
+    ))}
+  </ol>
+  <p class="ip-caption">{caption}</p>
+</nav>
+
+<style is:global>
+  .idea-path { margin: 2rem 0 2.5rem; }
+  .idea-path ol { position: relative; margin: 0; padding: 0; list-style: none; }
+  .idea-path li { position: relative; margin: 0; padding: 0 0 1.1rem 3rem; }
+  .idea-path li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 13px;
+    top: 28px;
+    bottom: -2px;
+    width: 2px;
+    background: var(--faint);
+    opacity: 0.6;
+  }
+  .idea-path a { display: block; color: inherit; text-decoration: none; }
+  .idea-path .ip-node {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--g-ink);
+    background: var(--g1);
+    box-shadow: 0 0 0 3px var(--bg);
+  }
+  .idea-path .ip-c2 .ip-node { background: var(--g2); }
+  .idea-path .ip-q { display: block; line-height: 1.45; color: var(--text); }
+  .idea-path .ip-a { display: block; margin-top: 0.15rem; font-size: 0.9rem; line-height: 1.45; color: var(--muted); }
+  .idea-path a:hover .ip-q, .idea-path a:focus-visible .ip-q { color: var(--accent); text-decoration: underline; text-underline-offset: 0.2em; }
+  .idea-path .ip-caption { margin: 0.2rem 0 0 3rem; font-size: 0.85rem; color: var(--muted); }
+</style>

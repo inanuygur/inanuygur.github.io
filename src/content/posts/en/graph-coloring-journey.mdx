@@ -1,0 +1,185 @@
+---
+title: How do you find the fewest colors for a graph?
+date: 2026-12-25
+description: Why greedy coloring falls short, how an exact answer is proven, and how a hidden structure makes the problem easier. Color the examples yourself.
+tags: [Graph theory, Algorithms, Optimization]
+lang: en
+draft: false
+---
+
+import IdeaPath from '../../../components/IdeaPath.astro';
+import Ask from '../../../components/Ask.astro';
+import ColoringLab from '../../../components/ColoringLab.astro';
+import TwinGraphs from '../../../components/TwinGraphs.astro';
+import LineGraphLab from '../../../components/LineGraphLab.astro';
+import ColoringBench from '../../../components/ColoringBench.astro';
+
+We want to color the nodes of a graph so that two nodes joined by an edge never share a color. The fewest colors that suffice is the graph's **chromatic number**, written χ. Exam timetabling, radio frequency assignment and register allocation in compilers can all be turned into this problem.
+
+Finding a valid coloring is easy. The hard part is proving that fewer colors will not do: computing χ is NP-hard on general graphs. This post follows seven questions I asked after a graph theory class. It shows where simple ideas get stuck, how to find the exact answer for a single graph, and how the problem gets easier when the graph has a hidden structure.
+
+<IdeaPath
+  label="Outline of the post"
+  caption="Each question links to its section."
+  steps={[
+    { q: 'Does a DFS walk that checks the neighbors give the fewest colors?', a: 'No. The coloring is valid, but nothing guarantees it uses the fewest colors.', href: '#walk' },
+    { q: 'Is it enough to track how many colors are in use?', a: 'No. Two partial colorings with the same count can lead to different results.', href: '#count' },
+    { q: 'What information makes backtracking unnecessary?', a: 'Which boundary nodes share a color. But the number of states grows exponentially.', href: '#store' },
+    { q: 'Do the basic properties of a graph determine χ?', a: 'No. Two graphs can agree on twelve properties and differ in χ.', href: '#properties' },
+    { q: 'How do natural systems solve this problem?', a: 'Not in general. They change the goal, the resource or the instances.', href: '#nature' },
+    { q: 'Can we get the exact answer for one given graph?', a: 'Often yes, with DSatur and branch and bound.', href: '#branch' },
+    { q: 'Does switching to the complement help on a dense graph?', a: 'Yes, if the complement is a line graph. The clique problem becomes a matching.', href: '#line-graph' },
+  ]}
+/>
+
+<h2 id="walk">Greedy coloring is valid, but not minimal</h2>
+
+<Ask>If we walk the nodes with DFS and check the colored neighbors at every step, is that enough to find the fewest colors?</Ask>
+
+Visiting the nodes in some order and giving each one the smallest color its neighbors do not use is called **greedy coloring**. Because the neighbors are checked, the result is always valid. How many colors it takes depends on the order. The five-node graph below needs only 3.
+
+<ColoringLab />
+
+**Run DFS to the end.** The order a, b, c, d, e uses 4 colors. The mistake is at c: both 1 and 3 are free, the smaller one is taken, and that choice forces a fourth color in the end. Checking the edges again afterwards does not reveal the mistake, because the 4-color coloring is valid too.
+
+**Switch to BFS.** The order a, b, e, c, d also uses 4 colors. Every graph has an order that gives the fewest colors, but finding that order is as hard as the problem itself.
+
+**Pick the colors yourself.** Turn on "Let me pick the color", give c the color 3 in DFS order, then keep taking the smallest free colors. The coloring ends with 3. The right choice depends on nodes that are not colored yet.
+
+With two colors this problem does not arise. Once a node has its color, the colors of its neighbors are fixed as well. That is why DFS or BFS decides exactly, in linear time, whether a graph can be colored with two colors. With three colors each neighbor has two options left, the choices branch, and the problem becomes NP-complete.
+
+<h2 id="count">The color count does not show the right choice</h2>
+
+<Ask>If every node stores how many colors have been used so far, do we still need to backtrack?</Ask>
+
+In the same graph, after a=1 and b=2, it is c's turn. There are two valid options for c:
+
+| Color of c | Colors used so far | d | e | Total |
+|---|---|---|---|---|
+| 1 | 2 | 3 | 4 | 4 |
+| 3 | 3 | 1 | 3 | 3 |
+
+An algorithm that tries to keep the count low picks c=1 and ends with 4 colors. The right choice is c=3, which raises the count at that moment.
+
+c cannot see this from its own neighbors. The color of c restricts d, the color of d restricts e, and e is joined to a. What determines the rest of the coloring is not how many colors are in use but which colors the nodes on the **boundary** have. The boundary consists of the colored nodes that still have uncolored neighbors. The color count reduces this to a single number and loses the detail.
+
+<h2 id="store">Sufficient information grows exponentially</h2>
+
+<Ask>What would the nodes have to store so that we finish with the fewest colors and never go back?</Ask>
+
+The first candidate is, for every node and every color, the answer to "can the rest of the graph be completed after this choice?" Computing these answers once at the start is not enough. Color the path v-x-w with 2 colors. v=1 can be completed on its own (1, 2, 1), and so can w=2 (2, 1, 2). Choose both and x has no color left. v and w are not adjacent, so checking neighbors does not catch the conflict. The answers would have to be recomputed after every choice, which means solving the problem again at every step.
+
+What does suffice is knowing which boundary nodes share a color. The names of the colors do not matter: swapping 1 and 3 changes nothing. With this information dynamic programming works without backtracking, but the number of states grows exponentially with the boundary. The smallest boundary that can be reached by visiting the nodes in the best order is the graph's **pathwidth** ([Kinnersley, 1992](https://doi.org/10.1016/0020-0190(92)90234-M)). The method is fast on trees and on graphs of small treewidth, but not on general graphs.
+
+The limit of methods that look only at nearby nodes is proven, and it does not depend on P = NP. [Erdős (1959)](https://doi.org/10.4153/CJM-1959-003-9) showed that for every r and k there are graphs in which the surroundings of every node up to r steps form a tree, and so can be colored with 2 colors, while the whole graph needs more than k. No method that looks only up to a fixed distance can guarantee the fewest colors.
+
+<h2 id="properties">Basic properties do not determine χ</h2>
+
+<Ask>Do all the basic properties together, such as degrees, cliques, diameter and bridges, give the fewest colors?</Ask>
+
+No. The two graphs below agree on twelve properties, including the number of nodes and edges, the degree sequence, the largest clique, the largest independent set, connectivity and diameter. Still, one needs 2 colors and the other 3. Both consist of three paths between u and v plus a leaf on u. The paths have lengths 1, 3, 3 in G1 and 2, 2, 3 in G2.
+
+<TwinGraphs />
+
+The difference comes from the 5-cycle in G2. Adding "is there an odd cycle?" to the list separates the two graphs, but that question is just "are 2 colors enough?" in other words.
+
+The example is not a coincidence. A search over all connected graphs up to 7 nodes finds no such pair up to 6 nodes. At 7 nodes there are eight groups of graphs that agree on all twelve properties and differ in χ. In seven of them the difference is between 3 and 4 colors.
+
+These properties are still useful, because they bound χ from both sides. Let ω be the size of the largest clique, α the size of the largest independent set and Δ the largest degree:
+
+- **Lower bounds:** χ ≥ ω and χ ≥ n/α. However, computing ω and α is NP-hard as well.
+- **Upper bound:** χ ≤ Δ + 1. By [Brooks' theorem](https://doi.org/10.1017/S030500410002168X), a connected graph that is neither complete nor an odd cycle has χ ≤ Δ.
+
+On some classes the bounds give χ exactly. The most important are **perfect graphs**: there χ = ω, and the fewest colors can be found in polynomial time ([Grötschel, Lovász and Schrijver, 1981](https://doi.org/10.1007/BF02579273)). On general graphs the difficulty comes from the gap between the lower and upper bounds.
+
+<h2 id="nature">Natural systems change the problem</h2>
+
+<Ask>DNA, proteins and nerve cells face similar problems. How do they solve them?</Ask>
+
+Not in general. They change the problem in three different ways.
+
+**Giving up on the optimum.** While the nervous system of the fruit fly develops, some cells are chosen as sensory organ precursors and suppress their neighbors. The process corresponds to finding a maximal independent set in a distributed way ([Afek et al., 2011](https://doi.org/10.1126/science.1193210)). The result is maximal, not maximum: it is valid, but it need not be the best. The way Japanese tree frogs avoid calling at the same time as their neighbors has likewise inspired a distributed coloring algorithm ([Hernández and Blum, 2012](https://arxiv.org/abs/1011.5349)). It does not guarantee the fewest colors either.
+
+**Trading time for matter.** Adleman solved a 7-node Hamiltonian path problem with DNA strands ([Adleman, 1994](https://doi.org/10.1126/science.7973651)). The method is a highly parallel brute-force search. An 80-node graph with average degree 10 has about 10⁸⁰ candidate paths, on the order of the number of atoms in the observable universe. Parallelism shortens the time but moves the exponential growth into the amount of matter.
+
+**Staying with easy instances.** In simplified lattice models, finding the lowest-energy state of a protein is NP-hard ([Berger and Leighton, 1998](https://doi.org/10.1089/cmb.1998.5.27)). Yet many small proteins fold in less than a second. The common explanation is that evolution has selected sequences with a funnel-shaped energy landscape. The counterpart for graphs is to work within easy classes such as perfect graphs. The method in the last section takes this route.
+
+<h2 id="branch">An exact answer for a single graph</h2>
+
+<Ask>If the goal is not to solve every graph quickly but to find the fewest colors for the graph at hand, what can we do?</Ask>
+
+NP-hardness describes the worst case. For a particular graph it is often possible to find a coloring with the fewest colors and to prove that fewer will not do. The classic way is to combine the **DSatur** ordering of [Brélaz (1979)](https://doi.org/10.1145/359094.359101) with a **branch and bound** search:
+
+1. **Lower bound.** Find a largest clique. Its nodes must all get different colors, so color them 1, 2, …, ω from the start.
+2. **Upper bound.** Run DSatur once, without backtracking. If it uses ω colors, both the coloring and the proof are done.
+3. **Search.** At each step take the most saturated node, the one whose neighbors use the most distinct colors. Try the colors already in use first. If a new color is needed, try only one, because unused colors are interchangeable. When a branch reaches the color count of the best known solution, abandon it.
+
+The ideas from the first two sections find their proper place here. The number of colors in use does not say which color to pick, but it cuts hopeless branches. The neighbor information, as saturation, selects the next node. Choose DSatur in the coloring lab above and it finishes the example with 3 colors without going back.
+
+The results below come from a Python prototype. In the random graphs every pair of nodes is joined with probability 0.5. The validity of each coloring was checked separately.
+
+| Graph | Fewest colors χ | Largest clique ω | Search steps | Time |
+|---|---|---|---|---|
+| The 5-node example above | 3 | 3 | 0 | instant |
+| Grötzsch graph, 11 nodes | 4 | 2 | 25 | instant |
+| Random, 40 nodes | 8 | 7 | 91 | instant |
+| Random, 50 nodes | 10 | 7 | ~52 thousand | 0.4 s |
+| Random, 60 nodes | 11 | 8 | ~84 thousand | 0.7 s |
+
+The Grötzsch graph has no triangle, so ω = 2, yet it needs 4 colors. It shows the gap between the lower bound and the true value clearly. The prototype could not finish a 70-node random graph in a few minutes. On dense graphs without structure, this is about the limit of such a simple version.
+
+<h2 id="line-graph">When the complement is a line graph</h2>
+
+<Ask>On a dense graph, does switching to the complement and inverting the line graph make the search easier?</Ask>
+
+The method rests on two tools:
+
+- **Complement.** The nodes stay the same, every edge is removed, and every missing edge is added. If G is dense, its complement is sparse. A clique in G is an independent set in the complement.
+- **Line graph.** L(H) has one node for each edge of H. Two nodes are adjacent when their edges share an endpoint. Whether a graph is a line graph can be decided in linear time, and H can be recovered ([Roussopoulos, 1973](https://doi.org/10.1016/0020-0190(73)90029-X); [Lehot, 1974](https://doi.org/10.1145/321850.321853)). So little time is lost when the structure is not there.
+
+If the complement of G is some L(H), the problem can be rewritten in terms of the edges of H:
+
+- A clique in G becomes a set of edges of H that do not touch, that is, a **matching**.
+- A color class of G becomes a set of edges of H that touch pairwise, that is, a **star** or a **triangle**.
+
+Coloring G with the fewest colors is the same problem as splitting the edges of H into the fewest stars and triangles. Below are three small examples. Hover over a node of G to highlight its edge in H.
+
+<LineGraphLab />
+
+**Switch to the complement.** Press "Complement: L(H)". The nodes stay in place and the edges change. Now two nodes are adjacent when their edges in H share an endpoint.
+
+**Look at the clique.** The largest clique in G corresponds to edges of H that do not touch. Finding a largest clique in a general graph is NP-hard, while finding a largest matching takes polynomial time.
+
+**Pick K₃,₃.** When H is bipartite, König's theorem applies: the largest matching has the same size as the smallest vertex cover. Then χ(G) = ω(G), and the problem is solved in polynomial time. This is expected, because the complements of line graphs of bipartite graphs are one of the basic classes of perfect graphs.
+
+### Experiments
+
+Three cases were tried separately.
+
+**The complement alone.** On random graphs, switching to the complement paid off only when the complement was very sparse.
+
+| Graph | Average degree in the complement | Direct search | Via the complement |
+|---|---|---|---|
+| 150 nodes, 90% dense | ~15 | 5-14 s | 22-38 s |
+| 300 nodes, 99% dense | ~3 | 0.06 s, 20 s, more than 40 s | under 0.03 s in all three trials |
+
+**G itself is a line graph.** If G = L(H), coloring G means coloring the edges of H. For L(K₉) and L(K₁₁), direct search did not finish in 60 seconds, while both were proven within milliseconds through H. K₁₁ has 55 edges and one color can cover at most 5 of them, so at least 55/5 = 11 colors are needed. The [Misra-Gries algorithm](https://doi.org/10.1016/0020-0190(92)90041-S) in turn gives a coloring with at most Δ + 1 = 11 colors.
+
+**Complement and line graph together.** The same integer programming solver (HiGHS) was given two models: direct color assignment on G, and the star-and-triangle cover on H.
+
+<ColoringBench />
+
+At 164 nodes the G model has 474,859 constraints, the H model 164. That χ = 8 for the Kneser graph K(10,2) has been known since [Lovász (1978)](https://doi.org/10.1016/0097-3165(78)90022-5). The G model could not prove it in 60 seconds, the H model proved it in 0.17 seconds.
+
+The gain comes not from the complement itself but from the structure it reveals. The clique problem, hard on G, becomes a matching on H. The coloring problem stays NP-hard on H, but it is solved on a smaller, sparser graph. The limit of the method is clear too: random dense graphs almost never have this structure. In a general solver it belongs as a cheap preliminary check.
+
+<h2 id="end">Conclusion</h2>
+
+1. **A valid coloring and a coloring with the fewest colors are separate problems.** One pass over the graph is enough for the first. The second needs a search over the color choices.
+2. **Local information is not enough.** Erdős' result holds for every method that looks up to a fixed distance.
+3. **Simple measures guide the search.** The color count cuts branches, saturation selects the next node.
+4. **Changing the representation sometimes changes the problem.** If the complement is a line graph, the NP-hard clique problem becomes the matching problem, which takes polynomial time.
+
+**An open question.** What can be done on graphs whose complement is not exactly a line graph but only a few edges away from one? With the method described here, a single extra edge can be enough to rule it out.
+
+**How this was made.** This post is based on work I did with Claude. The questions and the idea of using the complement and the line graph are mine. Claude wrote the code for the counterexample search, the prototype and the measurements. The search for twin graphs was repeated with separate code. The prototype's code was not kept, so the timings were not measured again. Read them as orders of magnitude, not as exact values.

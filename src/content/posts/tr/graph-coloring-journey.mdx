@@ -1,0 +1,185 @@
+---
+title: Graf boyamada en az renk nasıl bulunur?
+date: 2026-12-25
+description: Açgözlü boyama neden yetmez, kesin sonuç nasıl kanıtlanır, gizli bir yapı işi nasıl kolaylaştırır? Örnekleri kendin boya.
+tags: [Graf teorisi, Algoritmalar, Optimizasyon]
+lang: tr
+draft: false
+---
+
+import IdeaPath from '../../../components/IdeaPath.astro';
+import Ask from '../../../components/Ask.astro';
+import ColoringLab from '../../../components/ColoringLab.astro';
+import TwinGraphs from '../../../components/TwinGraphs.astro';
+import LineGraphLab from '../../../components/LineGraphLab.astro';
+import ColoringBench from '../../../components/ColoringBench.astro';
+
+Bir grafın düğümlerini, kenarla bağlı iki düğüm aynı rengi almayacak şekilde boyamak istiyoruz. Bunun için gereken en az renk sayısına grafın **kromatik sayısı** denir ve χ ile gösterilir. Sınav takvimi hazırlamak, radyo frekansı dağıtmak ve derleyicide yazmaç atamak bu probleme dönüşebilir.
+
+Geçerli bir boyama bulmak kolaydır. Zor olan, daha az rengin yetmeyeceğini kanıtlamaktır: genel graflarda χ'yi hesaplamak NP-zordur. Bu yazı, bir graf teorisi dersinden sonra sorduğum yedi soruyu izliyor. Basit fikirlerin nerede tıkandığını, tek bir graf için kesin sonucun nasıl bulunduğunu ve grafta gizli bir yapı varsa problemin nasıl kolaylaştığını gösteriyor.
+
+<IdeaPath
+  label="Yazının akışı"
+  caption="Her soru ilgili bölüme götürür."
+  steps={[
+    { q: 'DFS ile gezip komşuları kontrol etmek en az rengi verir mi?', a: 'Hayır. Boyama geçerli olur, ama en az renkli olduğu garanti değildir.', href: '#gezmek' },
+    { q: 'Kullanılan renk sayısını izlemek yeter mi?', a: 'Hayır. Aynı sayıda renk kullanan iki kısmi boyama farklı sonuçlara gidebilir.', href: '#saymak' },
+    { q: 'Hangi bilgi geri dönmeyi gereksiz kılar?', a: 'Sınırdaki düğümlerden hangilerinin aynı renkte olduğu. Ama durum sayısı üstel artar.', href: '#saklamak' },
+    { q: 'Grafın temel özellikleri χ’yi belirler mi?', a: 'Hayır. On iki özelliği aynı, χ’si farklı iki graf var.', href: '#ozellikler' },
+    { q: 'Doğadaki sistemler bu problemi nasıl çözüyor?', a: 'Genel hâliyle çözmüyorlar. Hedefi, kaynağı ya da örnekleri değiştiriyorlar.', href: '#doga' },
+    { q: 'Eldeki tek bir graf için kesin sonuç bulunabilir mi?', a: 'Çoğu zaman evet: DSatur ve dal-sınır ile.', href: '#dal-sinir' },
+    { q: 'Yoğun bir grafta tümleyene geçmek işe yarar mı?', a: 'Tümleyen bir line graph ise evet. Klik problemi eşleşmeye dönüşür.', href: '#line-graph' },
+  ]}
+/>
+
+<h2 id="gezmek">Açgözlü boyama geçerli, ama en az değil</h2>
+
+<Ask>Düğümleri DFS ile gezip her adımda boyanmış komşuları kontrol etmek, en az renk sayısını bulmaya yeter mi?</Ask>
+
+Düğümleri bir sırayla gezip her birine komşularında olmayan en küçük rengi vermeye **açgözlü boyama** denir. Komşular kontrol edildiği için sonuç her zaman geçerlidir. Kaç renk çıkacağı ise gezme sırasına bağlıdır. Aşağıdaki beş düğümlü grafta 3 renk yeter.
+
+<ColoringLab />
+
+**DFS sırasıyla sonuna kadar git.** a, b, c, d, e sırası 4 renk kullanır. Hata c'dedir: 1 ve 3 serbestken küçük olan seçilir ve bu seçim sonunda dördüncü rengi gerektirir. Kenarları sonradan yeniden kontrol etmek hatayı göstermez, çünkü 4 renkli boyama da geçerlidir.
+
+**BFS'e geç.** a, b, e, c, d sırası da 4 renk kullanır. En az rengi veren bir sıra her graf için vardır, ama o sırayı bulmak problemin kendisi kadar zordur.
+
+**Rengi kendin seç.** "Rengi ben seçeyim"i aç, DFS sırasında c'ye 3 ver, sonra en küçük serbest renklerle devam et. Boyama 3 renkle biter. Doğru seçim, henüz boyanmamış düğümlere bağlıdır.
+
+İki renkte bu sorun yoktur. Bir düğümün rengi belli olunca komşularınınki de belli olur. Bu yüzden DFS ya da BFS, grafın iki renkle boyanıp boyanamayacağını doğrusal zamanda kesin olarak bulur. Üç renkte her komşuya iki seçenek kalır, seçimler dallanır ve problem NP-complete olur.
+
+<h2 id="saymak">Renk sayısı doğru seçimi göstermez</h2>
+
+<Ask>Her düğümde o ana kadar kaç renk kullanıldığını saklarsak geri dönmeye gerek kalır mı?</Ask>
+
+Aynı grafta a=1 ve b=2 boyandıktan sonra sıra c'dedir. c için iki geçerli seçenek var:
+
+| c'nin rengi | O ana kadar kullanılan renk | d | e | Toplam |
+|---|---|---|---|---|
+| 1 | 2 | 3 | 4 | 4 |
+| 3 | 3 | 1 | 3 | 3 |
+
+Renk sayısını en düşük tutmaya çalışan bir algoritma c=1'i seçer ve 4 renkle bitirir. Doğru seçim, o anda sayıyı artıran c=3'tür.
+
+c bunu yalnızca kendi komşularına bakarak göremez. c'nin rengi d'yi, d'nin rengi e'yi kısıtlar, e de a'ya bağlıdır. Boyamanın kalanını belirleyen şey, kaç renk kullanıldığı değil, **sınırdaki** düğümlerin hangi rengi aldığıdır. Sınır, boyanmış ama hâlâ boyanmamış komşusu olan düğümlerden oluşur. Renk sayısı bu bilgiyi tek bir rakama indirger ve ayrıntıyı kaybeder.
+
+<h2 id="saklamak">Yeterli bilgi üstel büyüyor</h2>
+
+<Ask>Düğümlerde hangi bilgiyi saklarsak hiç geri dönmeden en az renkle bitirebiliriz?</Ask>
+
+İlk aday, her düğüm ve her renk için "bu seçimle grafın kalanı tamamlanabilir mi?" sorusunun cevabıdır. Bu cevapları başta bir kez hesaplamak yetmez. v-x-w yolunu 2 renkle boyayalım. v=1 tek başına tamamlanabilir (1, 2, 1), w=2 de tek başına tamamlanabilir (2, 1, 2). İkisi birlikte seçilirse x'e renk kalmaz. v ile w komşu olmadığı için komşu kontrolü bu çelişkiyi yakalamaz. Cevapların her seçimden sonra yeniden hesaplanması gerekir, bu da her adımda problemi baştan çözmek demektir.
+
+Gerçekten yeten bilgi, sınırdaki düğümlerden hangilerinin aynı renkte olduğudur. Renklerin adı önemli değildir: 1 ile 3'ü yer değiştirmek sonucu değiştirmez. Dinamik programlama bu bilgiyle geri dönmeden çalışır, ama durum sayısı sınır büyüdükçe üstel artar. Düğümler en iyi sırayla gezildiğinde ulaşılan en küçük sınır, grafın **pathwidth** değeridir ([Kinnersley, 1992](https://doi.org/10.1016/0020-0190(92)90234-M)). Yöntem ağaçlarda ve treewidth'i küçük graflarda hızlıdır, genel graflarda değildir.
+
+Yalnızca yakın çevreye bakan yöntemlerin sınırı ise kanıtlanmıştır ve P = NP sorusuna bağlı değildir. [Erdős (1959)](https://doi.org/10.4153/CJM-1959-003-9) her r ve k için şöyle graflar olduğunu gösterdi: her düğümün r adım uzağına kadarki çevresi bir ağaçtır, yani 2 renkle boyanır, ama grafın tamamı k'dan fazla renk ister. Bu yüzden sabit bir uzaklığa kadar bakan hiçbir yöntem en az renk sayısını garanti edemez.
+
+<h2 id="ozellikler">Temel özellikler χ'yi belirlemiyor</h2>
+
+<Ask>Derece, klik, çap, köprü gibi bütün temel özellikler bir arada en az renk sayısını verir mi?</Ask>
+
+Hayır. Aşağıdaki iki grafın düğüm ve kenar sayısı, derece dizisi, en büyük kliği, en büyük bağımsız kümesi, bağlantılılığı ve çapı dahil on iki özelliği aynı. Yine de birine 2, öbürüne 3 renk gerekiyor. İkisi de u ile v arasındaki üç yoldan ve u'ya bağlı bir yapraktan oluşuyor. Yolların uzunluğu G1'de 1, 3, 3, G2'de 2, 2, 3.
+
+<TwinGraphs />
+
+Farkı G2'deki 5 uzunluklu döngü yaratıyor. "Tek uzunlukta döngü var mı?" sorusu listeye eklenirse iki graf ayrılır, ama bu soru zaten "2 renk yeter mi?" sorusunun kendisidir.
+
+Örnek rastlantı da değil. 7 düğüme kadar bütün bağlantılı graflar tarandığında, 6 düğüme kadar böyle bir çift çıkmıyor. 7 düğümde ise on iki özelliği aynı, χ'si farklı graflar içeren sekiz ayrı grup var. Yedisinde fark 3 ile 4 renk arasında.
+
+Bu özellikler yine de işe yarar, çünkü χ'yi iki yandan sınırlarlar. ω en büyük kliğin, α en büyük bağımsız kümenin büyüklüğü, Δ da en büyük derece olsun:
+
+- **Alt sınır:** χ ≥ ω ve χ ≥ n/α. Ancak ω ve α'yı hesaplamak da NP-zordur.
+- **Üst sınır:** χ ≤ Δ + 1. [Brooks teoremine](https://doi.org/10.1017/S030500410002168X) göre bağlantılı bir graf, tam graf ya da tek uzunluklu döngü değilse χ ≤ Δ.
+
+Bazı sınıflarda sınırlar χ'yi tam olarak verir. En önemlisi **mükemmel graflardır**: onlarda χ = ω olur ve en az renk polinom zamanda bulunur ([Grötschel, Lovász ve Schrijver, 1981](https://doi.org/10.1007/BF02579273)). Genel graflarda zorluk, alt ve üst sınır arasındaki boşluktan gelir.
+
+<h2 id="doga">Doğadaki sistemler problemi değiştiriyor</h2>
+
+<Ask>DNA, protein ve sinir hücreleri benzer problemlerle karşılaşıyor. Onlar nasıl çözüyor?</Ask>
+
+Genel hâliyle çözmüyorlar. Üç farklı yoldan problemi değiştiriyorlar.
+
+**En iyiden vazgeçmek.** Meyve sineğinin sinir sistemi gelişirken bazı hücreler duyu organı öncüsü olarak seçilir ve komşularını bastırır. Bu süreç, dağıtık biçimde maksimal bağımsız küme bulmaya karşılık gelir ([Afek ve arkadaşları, 2011](https://doi.org/10.1126/science.1193210)). Sonuç maksimaldir, maksimum değildir: geçerlidir, en iyisi olması gerekmez. Japon ağaç kurbağalarının komşularıyla aynı anda ötmekten kaçınması da dağıtık bir boyama algoritmasına ilham vermiştir ([Hernández ve Blum, 2012](https://arxiv.org/abs/1011.5349)). Orada da en az renk garantisi yoktur.
+
+**Zamanı maddeyle değiştirmek.** Adleman, 7 düğümlü bir Hamilton yolu problemini DNA zincirleriyle çözdü ([Adleman, 1994](https://doi.org/10.1126/science.7973651)). Yöntem, çok paralel bir kaba kuvvet aramasıdır. Ortalama derecesi 10 olan 80 düğümlü bir grafta yaklaşık 10⁸⁰ aday yol vardır. Bu, gözlemlenebilir evrendeki atom sayısının mertebesidir. Paralellik süreyi kısaltır, üstel büyümeyi ise madde miktarına taşır.
+
+**Kolay örneklerle sınırlı kalmak.** Basitleştirilmiş kafes modellerinde bir proteinin en düşük enerjili hâlini bulmak NP-zordur ([Berger ve Leighton, 1998](https://doi.org/10.1089/cmb.1998.5.27)). Buna karşın birçok küçük protein bir saniyeden kısa sürede katlanır. Yaygın açıklama, evrimin enerji yüzeyi huni biçiminde olan dizileri seçmiş olmasıdır. Graflardaki karşılığı, mükemmel graflar gibi kolay sınıflarda çalışmaktır. Son bölümdeki yöntem de bu yola dayanıyor.
+
+<h2 id="dal-sinir">Tek bir graf için kesin çözüm</h2>
+
+<Ask>Amaç her grafı hızlı çözmek değil de eldeki grafın en az renk sayısını bulmaksa ne yapılabilir?</Ask>
+
+NP-zorluk en kötü durumu anlatır. Belirli bir graf için en az renkli boyamayı bulmak ve daha azının yetmeyeceğini kanıtlamak çoğu zaman mümkündür. Bunun klasik yolu, [Brélaz'ın (1979)](https://doi.org/10.1145/359094.359101) **DSatur** sıralamasını **dal-sınır** (branch and bound) aramasıyla birleştirmektir:
+
+1. **Alt sınır.** En büyük kliği bul. Düğümleri farklı renkler almak zorundadır, onları baştan 1, 2, …, ω ile boya.
+2. **Üst sınır.** DSatur'u bir kez, geri dönmeden çalıştır. Kullandığı renk sayısı ω'ya eşitse hem boyama hem de kanıt hazırdır.
+3. **Arama.** Her adımda en doygun düğümü, yani komşularında en çok farklı renk bulunan düğümü seç. Önce kullanılmış renkleri dene. Yeni renk gerekiyorsa yalnızca bir tane dene, çünkü kullanılmamış renkler birbirinin aynısıdır. Bir dal, bilinen en iyi sonuçtaki renk sayısına ulaşınca o dalı bırak.
+
+İlk iki bölümdeki fikirler burada doğru yerlerini buluyor. Kullanılan renk sayısı hangi rengin seçileceğini söylemez, ama umutsuz dalları keser. Komşu bilgisi de doygunluk olarak sıradaki düğümü belirler. Yukarıdaki boyamada DSatur'u seçersen örneği geri dönmeden 3 renkle bitirir.
+
+Aşağıdaki sonuçlar bir Python prototipinden. Rastgele graflarda her iki düğüm 0,5 olasılıkla bağlı. Bulunan boyamaların geçerliliği ayrıca kontrol edildi.
+
+| Graf | En az renk χ | En büyük klik ω | Arama adımı | Süre |
+|---|---|---|---|---|
+| Baştaki 5 düğümlü örnek | 3 | 3 | 0 | anında |
+| Grötzsch grafı, 11 düğüm | 4 | 2 | 25 | anında |
+| Rastgele, 40 düğüm | 8 | 7 | 91 | anında |
+| Rastgele, 50 düğüm | 10 | 7 | ~52 bin | 0,4 sn |
+| Rastgele, 60 düğüm | 11 | 8 | ~84 bin | 0,7 sn |
+
+Grötzsch grafında üçgen yoktur, yani ω = 2'dir, ama 4 renk gerekir. Alt sınır ile gerçek değer arasındaki boşluk burada açıkça görülür. Prototip 70 düğümlü rastgele bir grafı birkaç dakikada bitiremedi. Yapısı olmayan yoğun graflarda bu basit sürümün sınırı bu civarda.
+
+<h2 id="line-graph">Tümleyen bir line graph ise</h2>
+
+<Ask>Yoğun bir grafta tümleyene geçmek ve line graph'ı tersine çevirmek aramayı kolaylaştırır mı?</Ask>
+
+Yöntem iki araca dayanıyor:
+
+- **Tümleyen.** Düğümler aynı kalır, kenar olan yerde kenar kalkar, olmayan yere kenar gelir. G yoğunsa tümleyeni seyrektir. G'deki bir klik, tümleyende bir bağımsız kümedir.
+- **Line graph.** L(H), H'nin her kenarı için bir düğüm içerir. İki düğüm, karşılık geldikleri kenarların ortak ucu varsa komşudur. Bir grafın line graph olup olmadığı doğrusal zamanda anlaşılır ve H geri elde edilir ([Roussopoulos, 1973](https://doi.org/10.1016/0020-0190(73)90029-X); [Lehot, 1974](https://doi.org/10.1145/321850.321853)). Bu yüzden yapı yoksa kaybedilen zaman azdır.
+
+G'nin tümleyeni bir L(H) ise problem H'nin kenarları üzerinde yeniden yazılabilir:
+
+- G'deki bir klik, H'de birbirine değmeyen kenarlar, yani bir **eşleşme** olur.
+- G'deki bir renk sınıfı, H'de ikişer ikişer birbirine değen kenarlar, yani bir **yıldız** ya da **üçgen** olur.
+
+G'yi en az renkle boyamak, H'nin kenarlarını en az sayıda yıldız ve üçgene bölmekle aynı problemdir. Aşağıda üç küçük örnek var. G'nin bir düğümünün üzerine gelince H'deki kenarı vurgulanır.
+
+<LineGraphLab />
+
+**Tümleyene geç.** "Tümleyeni: L(H)" düğmesine bas. Düğümler yerinde kalır, kenarlar değişir. Artık iki düğüm, H'deki kenarları bir uç paylaşıyorsa komşudur.
+
+**Kliğe bak.** G'deki en büyük klik, H'de birbirine değmeyen kenarlara karşılık gelir. Genel bir grafta en büyük kliği bulmak NP-zordur, en büyük eşleşmeyi bulmak ise polinom zamanlıdır.
+
+**K₃,₃'ü seç.** H iki parçalı olunca König teoremi geçerlidir: en büyük eşleşme, en küçük düğüm örtüsüne eşittir. Bu durumda χ(G) = ω(G) olur ve problem polinom zamanda çözülür. Bu beklenen bir sonuç, çünkü iki parçalı grafların line graph'larının tümleyenleri mükemmel grafların temel sınıflarından biridir.
+
+### Deneyler
+
+Üç durum ayrı ayrı denendi.
+
+**Yalnızca tümleyen.** Rastgele graflarda tümleyene geçmek ancak tümleyen çok seyrekse kazandırdı.
+
+| Graf | Tümleyendeki ortalama derece | Doğrudan arama | Tümleyen üzerinden |
+|---|---|---|---|
+| 150 düğüm, %90 yoğun | ~15 | 5-14 sn | 22-38 sn |
+| 300 düğüm, %99 yoğun | ~3 | 0,06 sn, 20 sn, 40 sn'den uzun | üç denemede de 0,03 sn'nin altında |
+
+**G'nin kendisi bir line graph.** G = L(H) ise G'yi boyamak, H'nin kenarlarını boyamak demektir. L(K₉) ve L(K₁₁) için doğrudan arama 60 saniyede bitmedi, H üzerinden ikisi de milisaniyeler içinde kanıtlandı. K₁₁'in 55 kenarı var ve bir renk en fazla 5 kenarı boyayabilir, yani en az 55/5 = 11 renk gerekir. [Misra-Gries algoritması](https://doi.org/10.1016/0020-0190(92)90041-S) da en fazla Δ + 1 = 11 renkli bir boyama verir.
+
+**Tümleyen ve line graph birlikte.** Aynı tam sayılı programlama çözücüsüne (HiGHS) iki model verildi: G'de doğrudan renk atama ve H'de yıldız-üçgen örtüsü.
+
+<ColoringBench />
+
+164 düğümde G modeli 474.859 kısıt içeriyor, H modeli 164. Kneser grafı K(10,2) için χ = 8 olduğu [Lovász'dan (1978)](https://doi.org/10.1016/0097-3165(78)90022-5) beri biliniyor. G modeli bunu 60 saniyede kanıtlayamadı, H modeli 0,17 saniyede kanıtladı.
+
+Kazanç tümleyenin kendisinden değil, ortaya çıkardığı yapıdan geliyor. G'de zor olan klik problemi H'de eşleşmeye dönüşüyor. Boyama problemi H'de de NP-zor kalıyor, ama daha küçük ve seyrek bir graf üzerinde çözülüyor. Yöntemin sınırı da belli: rastgele yoğun graflarda bu yapı neredeyse hiç görülmez. Bu yüzden genel bir çözücüde ucuz bir ön kontrol olarak yer almalı.
+
+<h2 id="bitis">Sonuç</h2>
+
+1. **Geçerli boyama ile en az renkli boyama ayrı problemlerdir.** İlki için bir gezinti yeter, ikincisi renk seçimleri üzerinde arama ister.
+2. **Yerel bilgi yetmez.** Erdős'ün sonucu, sabit bir uzaklığa bakan bütün yöntemler için geçerlidir.
+3. **Basit ölçüler aramayı yönlendirir.** Renk sayısı dal kesmeye, doygunluk sıradaki düğümü seçmeye yarar.
+4. **Temsili değiştirmek bazen problemi değiştirir.** Tümleyen bir line graph ise NP-zor klik problemi, polinom zamanlı eşleşme problemine dönüşür.
+
+**Açık kalan soru.** Tümleyeni tam olarak bir line graph olmayan, ama birkaç kenar farkla ona yakın olan graflarda ne yapılabilir? Burada anlatılan yöntem, tek bir fazla kenarla bile devre dışı kalabiliyor.
+
+**Nasıl hazırlandı?** Bu yazı, Claude ile yaptığım bir çalışmaya dayanıyor. Sorular, tümleyen ve line graph fikri benim. Karşı örnek taramasının, prototipin ve ölçümlerin kodunu Claude yazdı. İkiz graf taraması ayrı bir kodla yeniden yapıldı. Prototipin kodu saklanmadığı için süreler yeniden ölçülmedi. Onları kesin değer olarak değil, büyüklük mertebesi olarak oku.

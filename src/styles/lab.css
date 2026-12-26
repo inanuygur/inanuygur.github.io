@@ -180,3 +180,35 @@
 .d-off { background: linear-gradient(135deg, var(--bg) 42%, var(--muted) 42% 58%, var(--bg) 58%); }
 .d-halo { paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; }
 .d-empty { fill: var(--muted); font-family: var(--font); font-size: 15px; }
+
+/* Graph coloring labs. Slots 1-3 pass the all-pairs CVD check on both surfaces; 4 is ink, the "one color too many". */
+.graph-lab { --g1: #257de0; --g2: #f47230; --g3: #00b894; --g4: var(--text); --g-ink: #0b1426; }
+:root[data-theme='dark'] .graph-lab { --g1: #338ced; --g2: #e76624; --g3: #00a888; }
+.graph-lab svg { display: block; width: 100%; height: auto; overflow: visible; }
+.g-edge { stroke: var(--faint); stroke-opacity: 0.7; stroke-width: 2; stroke-linecap: round; transition: opacity 0.15s; }
+.g-edge.g-hot { stroke: var(--text); stroke-opacity: 1; stroke-width: 3; }
+.g-edge.g-e1, .g-edge.g-e2, .g-edge.g-e3 { stroke-opacity: 1; stroke-width: 5; }
+.g-edge.g-e1 { stroke: var(--g1); }
+.g-edge.g-e2 { stroke: var(--g2); }
+.g-edge.g-e3 { stroke: var(--g3); }
+.g-hit { fill: transparent; }
+.g-body { fill: var(--bg); stroke: var(--faint); stroke-width: 1.5; }
+.g-label { fill: var(--g-ink); font-family: var(--font); font-size: 13px; font-weight: 600; text-anchor: middle; pointer-events: none; user-select: none; }
+.g-name { fill: var(--muted); font-family: var(--mono); font-size: 13px; text-anchor: middle; pointer-events: none; }
+.g-node:not([class*='g-c']) .g-label { fill: var(--muted); }
+.g-c1 .g-body, .g-c2 .g-body, .g-c3 .g-body, .g-c4 .g-body { stroke: var(--bg); stroke-width: 2; }
+.g-c1 .g-body { fill: var(--g1); }
+.g-c2 .g-body { fill: var(--g2); }
+.g-c3 .g-body { fill: var(--g3); }
+.g-c4 .g-body { fill: var(--g4); }
+.g-c4 .g-label { fill: var(--bg); }
+.g-next .g-body { stroke: var(--text); stroke-width: 2.5; stroke-dasharray: 4 3; }
+.g-ring .g-body { stroke: var(--text); stroke-width: 3; }
+.g-dim { opacity: 0.22; }
+.g-node[tabindex] { cursor: pointer; outline: none; }
+.g-node[tabindex]:focus-visible .g-body { stroke: var(--focus); stroke-width: 3; }
+.g-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--g1); }
+.g-swatch.g-c2 { background: var(--g2); }
+.g-swatch.g-c3 { background: var(--g3); }
+.g-swatch.g-c4 { background: var(--g4); }
+.graph-lab .pill[aria-pressed='true'] { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }

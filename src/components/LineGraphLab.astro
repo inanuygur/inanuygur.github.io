@@ -1,0 +1,199 @@
+---
+import type { Locale } from '../i18n/ui';
+import { lineText } from '../i18n/graph-views';
+import '../styles/lab.css';
+
+const L = lineText[(Astro.currentLocale ?? 'en') as Locale];
+---
+
+<section class="klab graph-lab llab hud" data-llab aria-label={L.label}>
+  <div class="klab-presets" role="group" aria-label={L.presetsLabel}>
+    {Object.entries(L.presets).map(([id, label]) => <button type="button" class="pill" data-preset={id} aria-pressed={String(id === 'triangles')}>{label}</button>)}
+  </div>
+
+  <div class="klab-presets" role="group" aria-label={L.viewsLabel}>
+    {Object.entries(L.views).map(([id, label]) => <button type="button" class="pill" data-view={id} aria-pressed={String(id === 'classes')}>{label}</button>)}
+  </div>
+
+  <div class="llab-pair">
+    <figure>
+      <figcaption>{L.gTitle}</figcaption>
+      <svg viewBox="0 0 320 300" role="group" aria-label={L.gLabel} data-g></svg>
+      <div class="klab-presets llab-modes" role="group" aria-label={L.modesLabel}>
+        {Object.entries(L.modes).map(([id, label]) => <button type="button" class="pill" data-mode={id} aria-pressed={String(id === 'g')}>{label}</button>)}
+      </div>
+      <p class="klab-note" data-mode-note></p>
+    </figure>
+    <figure>
+      <figcaption>{L.hTitle}</figcaption>
+      <svg viewBox="0 0 320 300" role="img" data-h></svg>
+    </figure>
+  </div>
+
+  <ul class="klab-legend" aria-label={L.legend} data-legend></ul>
+  <p class="klab-note llab-clique" data-clique-note hidden></p>
+
+  <dl class="klab-tiles">
+    <div><dt>{L.size}</dt><dd class="klab-value" data-tile="size"></dd></div>
+    <div><dt>{L.density}</dt><dd class="klab-value" data-tile="density"></dd></div>
+    <div><dt>{L.chromatic}</dt><dd class="klab-value" data-tile="chromatic"></dd></div>
+    <div><dt>{L.clique}</dt><dd class="klab-value" data-tile="clique"></dd></div>
+  </dl>
+
+  <p class="klab-note" data-note role="status"></p>
+  <noscript><p>{L.noscript}</p></noscript>
+</section>
+
+<script>
+  import {
+    colorOfClass, density, edgeKey, LINE_PRESETS, lineGraph, presetGraph, type Id,
+  } from '../lib/coloring';
+  import { drawGraph } from '../lib/graph-draw';
+  import { lineText } from '../i18n/graph-views';
+
+  const L = lineText[document.documentElement.lang === 'tr' ? 'tr' : 'en'];
+  const percent = new Intl.NumberFormat(L.numberLocale, { style: 'percent', maximumFractionDigits: 0 });
+
+  type PresetId = keyof typeof LINE_PRESETS;
+
+  function className(ids: Id[]) {
+    if (ids.length === 1) return L.single(ids[0]);
+    const ends = [...new Set(ids.join(''))].sort();
+    if (ids.length === 3 && ends.length === 3) return L.triangle(ends.join(''));
+    return L.star(ends.find((v) => ids.every((e) => e.includes(v)))!);
+  }
+
+  function setup(root: HTMLElement) {
+    const $ = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+    const gSvg = $<SVGSVGElement>('[data-g]');
+    const hSvg = $<SVGSVGElement>('[data-h]');
+    const legend = $<HTMLElement>('[data-legend]');
+    const cliqueNote = $<HTMLElement>('[data-clique-note]');
+
+    let preset: PresetId = 'triangles';
+    let mode: 'g' | 'lh' = 'g';
+    let view: 'classes' | 'clique' = 'classes';
+    let isolated: number | null = null;
+    let hovered: Id | null = null;
+    let focused: Id | null = null;
+
+    const current = () => LINE_PRESETS[preset];
+    // True when the node is outside whatever is being singled out.
+    const faded = (id: Id) =>
+      view === 'clique' ? !current().clique.includes(id) : isolated !== null && !current().classes[isolated].includes(id);
+
+    function renderH() {
+      const p = current();
+      const colors = colorOfClass(p);
+      const active = hovered ?? focused;
+      hSvg.innerHTML = drawGraph(p.h, p.hLayout, {
+        width: 320, height: 300, r: 15,
+        node: (id) => ({ label: id }),
+        edge: (a, b) => {
+          const id = edgeKey(a, b);
+          if (id === active) return 'g-hot llab-active';
+          if (view === 'clique') return p.clique.includes(id) ? 'g-hot' : 'g-dim';
+          return `g-e${colors.get(id)}${faded(id) ? ' g-dim' : ''}`;
+        },
+      });
+    }
+
+    function renderG() {
+      const p = current();
+      const colors = colorOfClass(p);
+      gSvg.innerHTML = drawGraph(mode === 'g' ? presetGraph(p) : lineGraph(p.h), p.gLayout, {
+        width: 320, height: 300, pad: 22, r: 17,
+        node: (id) => ({
+          label: id,
+          color: view === 'classes' ? colors.get(id) : undefined,
+          cls: view === 'clique' ? (p.clique.includes(id) ? 'g-ring' : 'g-dim') : faded(id) ? 'g-dim' : '',
+          attrs: `tabindex="0" aria-label="${L.nodeLabel(id)}"`,
+        }),
+        edge: (a, b) => {
+          if (view === 'clique') return p.clique.includes(a) && p.clique.includes(b) ? 'g-hot' : 'g-dim';
+          return faded(a) || faded(b) ? 'g-dim' : '';
+        },
+      });
+    }
+
+    function render() {
+      const p = current();
+      const g = presetGraph(p);
+      for (const [attr, value] of [['preset', preset], ['view', view], ['mode', mode]])
+        root.querySelectorAll<HTMLElement>(`[data-${attr}]`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset[attr] === value)));
+      renderG();
+      renderH();
+      hSvg.setAttribute('aria-label', L.hLabel(p.h.edges.map(([a, b]) => `${a}-${b}`).join(', ')));
+      $('[data-mode-note]').textContent = L.modeNotes[mode];
+      legend.style.display = view === 'classes' ? '' : 'none';
+      legend.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(isolated === i)));
+      cliqueNote.hidden = view !== 'clique';
+      cliqueNote.textContent = view === 'clique' ? L.cliqueNote(p.clique.length) : '';
+      const tiles = {
+        size: `${g.nodes.length} / ${g.edges.length}`,
+        density: percent.format(density(g)),
+        chromatic: String(p.classes.length),
+        clique: String(p.clique.length),
+      };
+      for (const [name, value] of Object.entries(tiles)) $(`[data-tile="${name}"]`).textContent = value;
+    }
+
+    function load(id: PresetId) {
+      preset = id;
+      isolated = hovered = focused = null;
+      legend.replaceChildren(...current().classes.map((ids, i) => {
+        const item = document.createElement('li');
+        item.innerHTML = `<button type="button" class="pill"><i class="g-swatch g-c${i + 1}" aria-hidden="true"></i></button>`;
+        const button = item.firstElementChild as HTMLButtonElement;
+        button.append(className(ids));
+        button.addEventListener('click', () => {
+          isolated = isolated === i ? null : i;
+          render();
+        });
+        return item;
+      }));
+      $('[data-note]').textContent = L.notes[id];
+      render();
+    }
+
+    const nodeAt = (target: EventTarget | null) => (target as Element | null)?.closest<SVGGElement>('.g-node')?.dataset.id ?? null;
+    // Only H is redrawn here: redrawing G would destroy the node that holds focus.
+    gSvg.addEventListener('pointerover', (e) => { hovered = nodeAt(e.target); renderH(); });
+    gSvg.addEventListener('pointerleave', () => { hovered = null; renderH(); });
+    gSvg.addEventListener('focusin', (e) => { focused = nodeAt(e.target); renderH(); });
+    gSvg.addEventListener('focusout', () => { focused = null; renderH(); });
+
+    root.querySelectorAll<HTMLElement>('[data-preset]').forEach((b) =>
+      b.addEventListener('click', () => load(b.dataset.preset as PresetId)));
+    root.querySelectorAll<HTMLElement>('[data-view]').forEach((b) =>
+      b.addEventListener('click', () => {
+        view = b.dataset.view as typeof view;
+        isolated = null;
+        render();
+      }));
+    root.querySelectorAll<HTMLElement>('[data-mode]').forEach((b) =>
+      b.addEventListener('click', () => {
+        mode = b.dataset.mode as typeof mode;
+        render();
+      }));
+
+    load('triangles');
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-llab]').forEach(setup);
+</script>
+
+<style is:global>
+  .llab .llab-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem 1.5rem; }
+  .llab figure { width: 100%; max-width: 440px; margin: 0 auto 1rem; }
+  .llab figcaption { text-align: center; }
+  .llab .llab-modes { justify-content: center; margin: 0.6rem 0 0; }
+  .llab figure .klab-note { min-height: 2.8em; text-align: center; }
+  .llab .klab-legend { justify-content: center; }
+  .llab .klab-legend .pill { gap: 0.4rem; letter-spacing: 0; }
+  .llab .llab-clique { margin: 0 0 0.9rem; text-align: center; }
+  .llab .g-edge.llab-active { stroke: var(--text); stroke-opacity: 1; stroke-width: 8; }
+  @media (min-width: 760px) {
+    .llab .llab-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>

@@ -449,6 +449,9 @@ code, kbd, samp { font-family: var(--mono); }
   border-radius: var(--radius);
 }
 .prose code { font-size: 0.9em; }
+.prose > table { width: 100%; margin: 1.2rem 0; border-collapse: collapse; font-size: 0.92rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.prose > table th, .prose > table td { padding: 0.4rem 0.75rem 0.4rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.prose > table th { font-weight: 500; color: var(--muted); }
 
 .feed-url {
   display: inline-block;

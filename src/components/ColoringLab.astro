@@ -1,0 +1,219 @@
+---
+import type { Locale } from '../i18n/ui';
+import { coloringText } from '../i18n/coloring-lab';
+import '../styles/lab.css';
+
+const L = coloringText[(Astro.currentLocale ?? 'en') as Locale];
+---
+
+<section class="klab graph-lab clab hud" data-clab aria-label={L.label}>
+  <div class="klab-presets" role="group" aria-label={L.modeLabel}>
+    {Object.entries(L.modes).map(([id, label]) => <button type="button" class="pill" data-mode={id} aria-pressed={id === 'dfs' ? 'true' : 'false'}>{label}</button>)}
+    <button type="button" class="pill klab-reseed" data-manual aria-pressed="false">{L.manual}</button>
+  </div>
+
+  <div class="clab-body">
+    <div class="clab-side">
+      <figure>
+        <svg viewBox="0 0 360 260" role="img" data-graph></svg>
+      </figure>
+      <div class="klab-presets clab-steps" role="group" aria-label={L.stepsLabel}>
+        <button type="button" class="pill" data-next>{L.next}</button>
+        <button type="button" class="pill" data-end>{L.end}</button>
+        <button type="button" class="pill" data-reset>{L.reset}</button>
+      </div>
+      <div class="klab-presets clab-choices" role="group" aria-label={L.choicesLabel} data-choices hidden></div>
+      <p class="klab-note" data-status role="status"></p>
+    </div>
+
+    <div class="clab-results">
+      <dl class="klab-tiles">
+        <div><dt>{L.used}</dt><dd class="klab-value" data-tile="used"></dd><dd class="klab-note" data-note="used"></dd></div>
+        <div><dt>{L.step}</dt><dd class="klab-value" data-tile="step"></dd></div>
+        <div><dt>{L.order}</dt><dd class="klab-value" data-tile="order"></dd></div>
+      </dl>
+      <div class="klab-table" tabindex="0" role="region" aria-label={L.tableLabel}>
+        <table>
+          <thead><tr>{L.columns.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <noscript><p>{L.noscript}</p></noscript>
+</section>
+
+<script>
+  import {
+    EXAMPLE, EXAMPLE_LAYOUT, bfsOrder, chromaticNumber, colorsUsed, dfsOrder, dsaturNext, neighbors, options,
+    type Coloring, type Id,
+  } from '../lib/coloring';
+  import { drawGraph } from '../lib/graph-draw';
+  import { coloringText } from '../i18n/coloring-lab';
+
+  const L = coloringText[document.documentElement.lang === 'tr' ? 'tr' : 'en'];
+  const adj = neighbors(EXAMPLE);
+  const ORDERS = { dfs: dfsOrder(EXAMPLE, 'a'), bfs: bfsOrder(EXAMPLE, 'a') };
+  const BEST = chromaticNumber(EXAMPLE);
+  // graph-draw has fill slots 1 to 4 only, so a fifth color is never offered.
+  const SLOTS = 4;
+
+  type Mode = 'dfs' | 'bfs' | 'dsatur';
+  interface Row { node: Id; seen: [Id, number][]; free: number[]; color: number; used: number }
+
+  function setup(root: HTMLElement) {
+    const $ = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+    const svg = $<SVGSVGElement>('[data-graph]');
+    const nextButton = $<HTMLButtonElement>('[data-next]');
+    const endButton = $<HTMLButtonElement>('[data-end]');
+    const resetButton = $<HTMLButtonElement>('[data-reset]');
+    const manualButton = $<HTMLButtonElement>('[data-manual]');
+    const modeButtons = root.querySelectorAll<HTMLButtonElement>('[data-mode]');
+    const choices = $<HTMLElement>('[data-choices]');
+    const status = $<HTMLElement>('[data-status]');
+
+    let mode: Mode = 'dfs';
+    let manual = false;
+    let colors: Coloring = new Map();
+    let rows: Row[] = [];
+    let pick: number | null = null;
+
+    const upcoming = (): Id | null =>
+      mode === 'dsatur' ? dsaturNext(adj, colors) : ORDERS[mode][rows.length] ?? null;
+
+    function look(v: Id) {
+      const { seen, free } = options(adj, colors, v);
+      return { seen, free: free.filter((c) => c <= SLOTS) };
+    }
+
+    const needsChoice = (v: Id) => manual && look(v).free.length > 1;
+
+    function step() {
+      const node = upcoming();
+      if (node === null || (needsChoice(node) && pick === null)) return false;
+      const { seen, free } = look(node);
+      const color = pick ?? free[0];
+      colors.set(node, color);
+      rows.push({ node, seen, free, color, used: colorsUsed(colors) });
+      pick = null;
+      return true;
+    }
+
+    function reset() {
+      colors = new Map();
+      rows = [];
+      pick = null;
+      render();
+    }
+
+    function renderChoices(node: Id | null) {
+      const free = node !== null && needsChoice(node) ? look(node).free : [];
+      const fresh = colorsUsed(colors) + 1;
+      choices.hidden = !free.length;
+      choices.replaceChildren(...free.map((c) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'pill';
+        button.textContent = c === fresh ? L.choiceNew(c) : L.choice(c);
+        button.setAttribute('aria-pressed', String(c === pick));
+        button.addEventListener('click', () => {
+          pick = c;
+          if (step()) render();
+        });
+        return button;
+      }));
+    }
+
+    function note(node: Id | null) {
+      if (node === null) {
+        const used = colorsUsed(colors);
+        if (used <= BEST) return L.minimum(used);
+        return manual ? L.tooMany(used, BEST) : `${L.tooMany(used, BEST)} ${L.hint}`;
+      }
+      const { seen, free } = look(node);
+      const taken = [...new Set(seen.map(([, c]) => c))];
+      const why = needsChoice(node) ? L.pick(taken) : taken.length ? L.neighbors(taken, free[0]) : L.noNeighbors(free[0]);
+      return `${L.nextNode(node)} ${why}`;
+    }
+
+    function render() {
+      const node = upcoming();
+      svg.innerHTML = drawGraph(EXAMPLE, EXAMPLE_LAYOUT, {
+        width: 360,
+        height: 260,
+        pad: 36,
+        r: 17,
+        node: (v) => ({
+          name: v,
+          label: colors.get(v)?.toString(),
+          color: colors.get(v),
+          cls: v === node ? 'g-next' : '',
+        }),
+        edge: (a, b) => ((a === node && colors.has(b)) || (b === node && colors.has(a)) ? 'g-hot' : ''),
+      });
+      svg.setAttribute('aria-label', L.graphLabel(rows.map((r) => `${r.node}=${r.color}`).join(', '), node));
+
+      const order = mode === 'dsatur' ? rows.map((r) => r.node) : ORDERS[mode];
+      $('[data-tile="used"]').textContent = String(colorsUsed(colors));
+      $('[data-note="used"]').textContent = L.usedNote(BEST);
+      $('[data-tile="step"]').textContent = `${rows.length} / ${EXAMPLE.nodes.length}`;
+      $('[data-tile="order"]').textContent = order.join(', ') || L.none;
+
+      $('tbody').replaceChildren(...rows.map((r) => {
+        const tr = document.createElement('tr');
+        const seen = r.seen.map(([v, c]) => `${v}=${c}`).join(', ') || L.none;
+        for (const text of [r.node, seen, r.free.join(', '), r.color, r.used]) tr.insertCell().textContent = String(text);
+        return tr;
+      }));
+
+      const focused = document.activeElement;
+      renderChoices(node);
+      nextButton.disabled = endButton.disabled = node === null || needsChoice(node);
+      // A disabled or removed button drops keyboard focus to the page.
+      if ((focused === nextButton || focused === endButton) && nextButton.disabled) {
+        (choices.querySelector('button') ?? resetButton).focus();
+      }
+      status.textContent = note(node);
+    }
+
+    nextButton.addEventListener('click', () => {
+      if (step()) render();
+    });
+    endButton.addEventListener('click', () => {
+      while (step());
+      render();
+    });
+    resetButton.addEventListener('click', reset);
+    modeButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        mode = button.dataset.mode as Mode;
+        modeButtons.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+        reset();
+      });
+    });
+    manualButton.addEventListener('click', () => {
+      manual = !manual;
+      manualButton.setAttribute('aria-pressed', String(manual));
+      reset();
+    });
+    render();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-clab]').forEach(setup);
+</script>
+
+<style is:global>
+  .clab .clab-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem 2rem; align-items: start; }
+  .clab .clab-side, .clab .clab-results { min-width: 0; }
+  .clab figure { max-width: 440px; margin: 0 auto 1rem; }
+  .clab .clab-steps, .clab .clab-choices { margin-bottom: 0.6rem; }
+  .clab .clab-choices[hidden] { display: none; }
+  .clab .pill:disabled { opacity: 0.5; cursor: default; }
+  .clab [data-status] { min-height: 4.2em; font-size: 0.88rem; }
+  .clab .klab-tiles { grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
+  .clab .klab-table { max-height: none; }
+  .clab .klab-table th, .clab .klab-table td { text-align: left; vertical-align: bottom; padding-inline: 0.35rem; }
+  @media (min-width: 760px) {
+    .clab .clab-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  }
+</style>
