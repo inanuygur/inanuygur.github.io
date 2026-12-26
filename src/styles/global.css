@@ -410,7 +410,8 @@ code, kbd, samp { font-family: var(--mono); }
 .skills .tags { margin: 0; }
 
 .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
-.tags li {
+.post-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; }
+.tags li, .topic {
   font-family: var(--mono);
   font-size: 0.78rem;
   padding: 0.15rem 0.55rem;
