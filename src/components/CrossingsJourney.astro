@@ -1,0 +1,19 @@
+---
+import type { Locale } from '../i18n/ui';
+import { crossingsText } from '../i18n/crossings-post';
+import '../styles/crossings.css';
+
+const T = crossingsText[(Astro.currentLocale ?? 'en') as Locale].journey;
+---
+
+<figure class="cx-journey">
+  <figcaption class="cx-cap">{T.title}</figcaption>
+  <ol>
+    {T.steps.map((s) => (
+      <li>
+        <p>{s.ask}</p>
+        <a href={`#${s.to}`}>{s.led}</a>
+      </li>
+    ))}
+  </ol>
+</figure>

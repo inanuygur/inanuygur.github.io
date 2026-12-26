@@ -1,0 +1,35 @@
+---
+import type { Locale } from '../i18n/ui';
+import { crossingsText, type Glyph } from '../i18n/crossings-post';
+import '../styles/crossings.css';
+
+const T = crossingsText[(Astro.currentLocale ?? 'en') as Locale].fields;
+
+const GLYPHS: Record<Glyph, string> = {
+  rna: 'M3 25h34M7 25a7 7 0 0 1 14 0M14 25a8 8 0 0 1 16 0M24 25a4 4 0 0 1 8 0',
+  dep: 'M3 25h34M6 25a6 6 0 0 1 12 0M6 25a15 13 0 0 1 30 0M24 25a5 5 0 0 1 10 0',
+  knot: 'M5 7c10 0 20 16 30 16M5 23c4 0 8-3 11.5-6M23.5 13c3.5-3 7.5-6 11.5-6',
+  fold: 'M3 23 11 7l8 16 8-16 8 16M3 23h32',
+  mol: 'M20 4l10 6v11l-10 6-10-6V10zM30 10l7-4M10 21l-7 4',
+  celtic: 'M15 5a9 9 0 1 0 0 18a9 9 0 1 0 0-18M25 5a9 9 0 1 0 0 18a9 9 0 1 0 0-18',
+};
+---
+
+<div class="cx-fields" role="list" aria-label={T.label}>
+  {T.items.map((f) => (
+    <article class="cx-field" role="listitem">
+      <header>
+        <svg viewBox="0 0 40 28" aria-hidden="true"><path d={GLYPHS[f.glyph]} /></svg>
+        <h3>{f.name}</h3>
+        <span class="cx-badge" data-kind={f.kind}>{T.kinds[f.kind]}</span>
+      </header>
+      <dl class="cx-map">
+        <div><dt>{T.object}</dt><dd>{f.object}</dd></div>
+        <div><dt>{T.picture}</dt><dd>{f.picture}</dd></div>
+        <div><dt>{T.hard}</dt><dd>{f.hard}</dd></div>
+      </dl>
+      <p>{f.lesson}</p>
+      <p class="cx-later"><strong>{T.later}</strong> {f.later}</p>
+    </article>
+  ))}
+</div>

@@ -1,0 +1,205 @@
+---
+title: Zorluk grafta mı, çizimde mi?
+date: 2026-12-25
+description: Kesişimsiz çizim kolay bulunuyor, kenar başına tek kesişime izin verince problem NP-complete oluyor. Aradaki farkın izi, RNA'dan Kelt düğümlerine altı alanda.
+tags: [Graf teorisi, Düzlemsellik, Karmaşıklık]
+lang: tr
+draft: false
+---
+
+import PlanarLab from '../../../components/PlanarLab.astro';
+import ArcLab from '../../../components/ArcLab.astro';
+import CrossingsJourney from '../../../components/CrossingsJourney.astro';
+import CrossingsFields from '../../../components/CrossingsFields.astro';
+import CrossingsParams from '../../../components/CrossingsParams.astro';
+
+Bir grafın kesişimsiz çizilip çizilemeyeceği doğrusal zamanda bulunur. "Her kenarın en fazla bir kez kesildiği bir çizim var mı?" sorusu ise NP-complete'tir. Tek bir kesişime izin vermek neden bu kadar fark yaratıyor?
+
+Bu soru, İTÜ'deki BLG 549E (Graph Theory and Algorithms) dersinde düzlemsel graflar işlenirken aklıma takıldı. Yazı yeni bir teorem içermiyor. Bilinen sonuçları tek bir soru etrafında topluyor: benzer bir zorlukla karşılaşan alanlar ne yapmış ve bunun ne kadarı graflara taşınabiliyor? Üç sonuç öne çıkıyor:
+
+- **Kesişim tek başına zorluğun kaynağı değil.** RNA'da aynı kesişimler, enerji modeline göre kolay ya da zor bir problem veriyor.
+- **Temsili değiştirmek zorluğu yok etmiyor.** Hangi parametrede ortaya çıkacağını değiştiriyor.
+- **Dar bir soru açık görünüyor.** k girdinin parçasıyken k-planerliğin vertex cover sayısına göre durumunu çözen bir sonuca rastlamadım.
+
+<CrossingsJourney />
+
+<h2 id="olculer">Düzlemsellik ve iki kesişim ölçüsü</h2>
+
+- **Düzlemsel graf**, kenarları yalnızca uçlarında buluşacak şekilde düzleme çizilebilen graftır. Bu, çizimin değil grafın özelliğidir.
+- **Euler formülü** bağlı bir düzlem çizimde `n − m + f = 2` verir. Buradan, en az üç köşeli basit bir düzlemsel grafta `m ≤ 3n − 6`, üçgen de yoksa `m ≤ 2n − 4` çıkar.
+- **Kuratowski ve Wagner** teoremlerine göre düzlemselliğin önündeki iki engel K₅ ve K₃,₃'tür. İlki 10 kenarla 9'luk sınırı, ikincisi 9 kenarla 8'lik sınırı aşar.
+- **Hopcroft–Tarjan** ve **Boyer–Myrvold** algoritmaları düzlemselliği O(n) zamanda test eder.
+- **k-planer graf**, her kenarın en fazla k kez kesildiği bir çizimi olan graftır. 1-planer graflarda `m ≤ 4n − 8` olur. 1-planerliği test etmek NP-complete'tir ([Grigoriev ve Bodlaender, 2007](https://doi.org/10.1007/s00453-007-0010-x)).
+
+Bir çizimde iki şey sayılabilir: toplam kesişim ve en çok kesilen kenardaki kesişim. Birincisinin bütün çizimler üzerindeki en küçük değeri **kesişim sayısıdır** (crossing number, cr). İkincisininki **yerel kesişim sayısıdır** (local crossing number, lcr). Bir graf, lcr ≤ k ise k-planerdir. Aşağıda köşeleri sürükleyip iki sayıyı izleyebilirsin.
+
+<PlanarLab />
+
+**Prizmayı çöz.** Başlangıçta 6 kesişim var. Bir üçgeni ötekinin içine alınca hepsi kaybolur.
+
+**K₃,₃'te sıfıra inmeyi dene.** En az bir kesişim kalır.
+
+**Petersen grafını aç.** Bilinen çizimde 5 kesişim var, 2'ye kadar inebilirsin.
+
+**K₇'ye bak.** 21 kenarı var, 1-planer sınırı ise 4·7 − 8 = 20. Bu yüzden hiçbir çizimde bütün kenarlar en fazla bir kez kesilmiş olamaz. Bunu görmek için çizime gerek yok, kenarları saymak yetiyor.
+
+Biri toplam, öbürü maksimum olan bu iki ölçü her zaman birlikte küçültülemez: bazı graflarda ikisini aynı anda yaklaşık olarak bile en aza indiren bir çizim yoktur ([Urschel ve Wellens, 2021](https://arxiv.org/abs/1907.02104)). Bu ayrım yazının sonunda yeniden önem kazanıyor.
+
+<h2 id="izomorfizm">Düzlemsellik bir araç değil, bir ön koşul</h2>
+
+Genel graf izomorfizmi için polinom zamanlı bir algoritma bilinmiyor. Düzlemsellik ise doğrusal zamanda test ediliyor. Kolay test, zor problemi çözmeye yarar mı?
+
+Düzlemsellik izomorfizm altında korunur, bu yüzden bir eleme testi verir. K₃,₃ ile üçgen prizmanın ikisinde de 6 köşe ve 9 kenar vardır, bütün dereceler 3'tür. Yalnızca prizma düzlemsel olduğu için izomorf değildirler. Ama iki graf da düzlemselse ya da ikisi de değilse test bir şey söylemez.
+
+Asıl kazanç başka yerde. İki grafın da düzlemsel olduğu biliniyorsa izomorfizm doğrusal zamanda çözülür ([Hopcroft ve Wong, 1974](https://doi.org/10.1145/800119.803896)). Yani düzlemsellik genel problemi çözmez, problemin kolay olduğu bir sınıf tanımlar.
+
+<h2 id="alanlar">Aynı desen, altı alan</h2>
+
+Buradan bir çalışma hipotezi çıkıyor: zorluğun bir kısmı nesnenin kendisinden değil, temsilinden gelebilir. Kesişimsiz bir çizim iyi bir temsildir ve birçok problemi kolaylaştırır. Graf çizimindeki **planarlaştırma** (planarization) da bu fikre dayanır: önce düzlemsel bir alt graf çizilir, kalan kenarlar sonradan eklenir. Yöntem pratikte işe yarar, en az kesişimi garanti etmez.
+
+Aşağıdaki altı alanda aynı üç katman var: bir nesne, onun temsili ve temsilde işi zorlaştıran kısım. Çoğunda yerel kurallar kolay, bütünün tutarlılığı zor.
+
+<CrossingsFields />
+
+<h2 id="rna">RNA: zorluk kesişimden değil, enerji modelinden geliyor</h2>
+
+En yakın karşılık RNA'da. Bazlar bir doğru üzerine dizilip eşleşenler yaylarla bağlanınca, kesişen iki yay bir **psödodüğüm** gösterir. Kesişim yoksa yapı iç içedir ve en kararlı yapı dinamik programlamayla O(n³) zamanda bulunur.
+
+Keyfi psödodüğümlere izin verildiğinde sonuç enerji modeline bağlıdır. Enerji yalnızca tek tek baz çiftlerine bağlıysa problem bir eşleşme problemidir ve polinom zamanda çözülür. Enerji komşu çiftlere ve döngülere de bağlıysa problem NP-zordur ([Lyngsø ve Pedersen, 2000](https://doi.org/10.1089/106652700750050862)). İki durumda da izin verilen kesişimler aynıdır.
+
+Yapıları karşılaştırmak için kesişim sayısının yanında **cins** de kullanılıyor ([Bon ve arkadaşları, 2008](https://arxiv.org/abs/q-bio/0607032)). Omurga tek bir noktaya büzülünce her yay o noktada bir ilmeğe dönüşür. İlmekleri kesişimsiz taşıyabilen en basit yüzeyin cinsi, yapının cinsidir. İç içe yapıların cinsi 0, en basit psödodüğümlerin cinsi 1'dir.
+
+<ArcLab />
+
+**Uzun psödodüğümü aç.** 25 kesişim var, ama cins 1. Sarmallar uzadıkça kesişim artar, topoloji değişmez.
+
+**Yan yana iki psödodüğümü aç.** 8 kesişim var, cins 2. Daha az kesişim, daha karmaşık bir topolojiyle birlikte görülebiliyor.
+
+**Kendin çiz.** Saç tokasının içine yeni bir yay ekle, cins değişmez. Saç tokasını dışarıdan kesen bir yay ekle, cins 1'e çıkar.
+
+RNA araştırmaları bir de **sınıf merdiveni** kurmuş. Psödodüğümsüz yapılardan başlayan beş sınıf iç içedir: PKF ⊂ L&P ⊂ D&P ⊂ A&U ⊂ R&E ([Condon ve arkadaşları, 2004](https://doi.org/10.1016/j.tcs.2004.03.042)). Her basamağın polinom zamanlı bir algoritması var. En geniş sınıfınki O(n⁶) zaman alıyor ([Rivas ve Eddy, 1999](https://doi.org/10.1006/jmbi.1998.2436)). Daha dar bir sınıfla çalışan pknotsRG ise O(n⁴) zamanda bitiyor ve geliştiricilerinin pratik testlerinde aynı psödodüğümleri buluyor ([Reeder ve Giegerich, 2004](https://pmc.ncbi.nlm.nih.gov/articles/PMC514697/)).
+
+<aside class="cx-note">
+<strong>Cins grafta neden aynı kolaylığı vermiyor?</strong>
+
+RNA'da bazların sırası gömülmeyi sabitler. Cins, Euler formülüyle doğrudan sayılır. Bir grafın cinsi ise bütün gömülmeler üzerindeki en küçük değerdir ve onu bulmak NP-zordur (Thomassen, 1989).
+</aside>
+
+<h2 id="merdiven">Grafta merdiven var, tanıma algoritması yok</h2>
+
+RNA'daki merdivenin graf tarafındaki karşılığı **beyond planarity** adlı araştırma alanıdır ([Didimo, Liotta ve Montecchiani, 2019](https://arxiv.org/abs/1804.07257)). Sınıflar kesişimi farklı biçimlerde kısıtlar: k-planer, k-quasi-planer (ikişer ikişer kesişen k kenar yok), fan-planer, k-gap-planer ve RAC (kesişimler dik açılı). Aralarında kanıtlanmış içermeler var. Örneğin k ≥ 2 için her basit k-planer graf basit (k+1)-quasi-planerdir ([Angelini ve arkadaşları, 2020](https://arxiv.org/abs/1909.00223)).
+
+Her sınıfın kenar sayısı için bir üst sınırı var:
+
+<div class="cx-table">
+
+| Sınıf                             | Kenar sayısı üst sınırı |
+| --------------------------------- | ----------------------- |
+| düzlemsel                         | 3n − 6                  |
+| 1-planer                          | 4n − 8                  |
+| 2-planer                          | 5n − 10                 |
+| fan-planer                        | 5n − 10                 |
+| 3-planer                          | 5,5n − 11               |
+| 4-planer                          | 6n − 12                 |
+| 3-quasi-planer (basit çizimlerde) | 6,5n − 20               |
+
+</div>
+
+Sınırı aşan bir graf o sınıfta olamaz. Tersi doğru değildir: sınırın altında kalmak üyeliği kanıtlamaz.
+
+Benzerlik burada bitiyor. RNA'da her basamak bir algoritma getiriyordu, grafta ise bu sınıfları tanımak zor:
+
+- 1-planer, fan-planer ve 1-gap-planer grafları tanımak NP-complete'tir.
+- k-planerlik her k ≥ 1 için NP-complete'tir ([Urschel ve Wellens, 2021](https://arxiv.org/abs/1907.02104)).
+- RAC çizimin varlığını test etmek ∃ℝ-complete'tir, yani NP-complete problemlerden de zor olabilir ([Schaefer, 2023](https://doi.org/10.7155/jgaa.00646)).
+
+Yapısal bir engel de var. Düzlemsel graflardan farklı olarak k-planer graflar minör altında kapalı değildir. Bu yüzden Wagner teoreminin benzeri olan sonlu bir yasak minör listesi beklenemez.
+
+Bir fark da sıradan geliyor. RNA'da köşeler bir doğru üzerinde sabittir ve algoritmalar bu sırayı kullanır. Genel bir grafta böyle bir sıra yoktur. Sırayı dışarıdan koymak **kitap gömülmesine** (book embedding) götürür: köşeler kitabın sırtında, kenarlar sayfalarında yer alır. Ama sıra tek başına yetmez. Köşe sırası sabitken bile kenarları iki sayfaya dağıtıp kesişimi en aza indirmek NP-zordur ([Masuda ve arkadaşları, 1990](https://doi.org/10.1109/12.46286)). RNA'yı kolaylaştıran, sabit sıranın dar bir yapı sınıfıyla birlikte gelmesidir.
+
+<h2 id="cins">Cins, kesişim sayısının yerini tutmuyor</h2>
+
+RNA'daki cins fikrinin graf teorisinde yakın bir karşılığı var. Mohar'ın **cins kesişim sayısında** (genus crossing number) kenarlar kendilerini kesebilir ve aynı noktadan geçen kesişimler tek sayılır. Bu sayı, düzlemsel olmayan her graf için grafın yönlendirilemez cinsine eşittir ([Mohar, 2009](https://users.fmf.uni-lj.si/mohar/Reprints/Inprint/BM07_Preprint_Mohar_GenusCrossingNumber.pdf)).
+
+Sıradan kesişim sayısı ise cinsten çok uzaklaşabilir. K₅ simit yüzeyine kesişimsiz çizilebilir. Her kenarını uzunluğu 2 olan t paralel yolla değiştirelim. Yeni grafın 20t kenarı vardır ve cinsi hâlâ 1'dir. Düzlemde ise en az t² kesişim gerekir, çünkü her kenar için bir yol seçmek yeniden bir K₅ çizimi verir ve onda en az bir kesişim bulunur. Yani cins sabitken kesişim sayısı kenar sayısının karesi mertebesinde büyüyebilir.
+
+Bu örnekte derece de t ile büyüyor. Cins ve en büyük derece birlikte sınırlıysa kesişim sayısı köşe sayısıyla en fazla doğrusal artar ([Pach ve Tóth, 2006](https://cs.nyu.edu/~pach/publications/torus053105.pdf); Djidjev ve Vrťo, 2012). Cins dereceyi görmez ve bu ailede zorluk oraya kayar. Hipotez böylece netleşiyor: **temsili değiştirmek zorluğu yok etmiyor, hangi parametrede ortaya çıkacağını değiştiriyor.**
+
+Hesaplama açısından da cins daha kolay bir hedef değil. İki sayıyı bulmak da NP-zor ([Garey ve Johnson, 1983](https://doi.org/10.1137/0604033); Thomassen, 1989). Aranan değer sabitse ikisi de doğrusal zamanda test edilebiliyor ([Mohar, 1999](https://doi.org/10.1137/S089548019529248X); [Kawarabayashi ve Reed, 2007](https://doi.org/10.1145/1250790.1250848)).
+
+<h2 id="parametreler">Hangi parametre problemi kolaylaştırıyor?</h2>
+
+NP-complete bir problemde sorulabilecek sorulardan biri, grafın bir yapısal parametresi küçükken hızlı bir algoritma olup olmadığıdır. **Parametreli karmaşıklık** bunu inceler. Aşağıdaki tablo [Gima, Kobayashi ve Okada'nın (2025)](https://arxiv.org/abs/2506.10717) k-planerlik sonuçlarını özetliyor.
+
+<CrossingsParams />
+
+**Bütün k-planerlik problemi 1-planerliğe indirgeniyor.** Her kenarın üstüne k − 1 yeni köşe konursa elde edilen G_k grafı ancak ve ancak G k-planerse 1-planerdir: lcr(G) ≤ k ⇔ lcr(G_k) ≤ 1.
+
+**İndirgeme bazı parametreleri büyütüyor.** Alt bölümleme feedback edge sayısını değiştirmez, vertex cover sayısını ise büyütebilir. Tablo da bununla uyumlu: feedback edge sayısı problemi k girdinin parçasıyken de kolaylaştırıyor, vertex cover için bilinen sonuç ise k'nın da parametre olmasını istiyor.
+
+**Yaklaşıklama da zor.** P ≠ NP ise lcr, feedback vertex set sayısı 2 olan graflarda bile hiçbir sabit çarpanla polinom zamanda yaklaşıklanamaz.
+
+<h2 id="toplam-maksimum">Maksimum, toplamdan daha mı zor?</h2>
+
+Tablonun son iki satırı bir asimetri gösteriyor. Kesişim sayısı vertex cover'a göre FPT ([Hliněný ve Sankaran, 2019](https://arxiv.org/abs/1906.06048)). Yerel kesişim sayısı için aynı şey bilinmiyor ve GD 2025 makalesi, bu yöntemin k-planerliğe doğrudan uygulanamadığını belirtiyor. Biri toplamı, öbürü maksimumu küçültüyor. Maksimum hedefler genel olarak daha mı zor?
+
+Bazı problemlerde evet:
+
+- **Ayrık yollar.** İki ayrık yolun toplam uzunluğunu en aza indirmek polinom zamanlıdır ([Suurballe, 1974](https://doi.org/10.1002/net.3230040204)). Uzun olan yolu en aza indirmek ise güçlü anlamda NP-complete'tir ([Li, McCormick ve Simchi-Levi, 1990](https://doi.org/10.1016/0166-218X(90)90024-7)).
+- **Adil bölüşüm.** Değerler toplanabiliyorsa toplam refahı en büyüklemek kolaydır: her mal, ona en çok değer verene gider. En az pay alanın payını en büyüklemeyi ise 2'den iyi bir çarpanla yaklaşıklamak bile NP-zordur ([Bezáková ve Dani, 2005](https://doi.org/10.1145/1120680.1120683)).
+
+Bazılarında hayır:
+
+- **Yayılan ağaçlar.** En küçük yayılan ağaç, en ağır kenarı da en aza indirir.
+- **Graf bölme.** k-kesmenin toplam ve maksimum sürümlerinin ikisi de k'ya göre W[1]-zordur ve ikisinin de parametreli bir yaklaşıklama şeması vardır ([Chandrasekaran ve Wang, 2021](https://arxiv.org/abs/2011.03454)).
+- **Doğrusal yerleşim.** Köşeleri bir doğruya dizerken en uzun kenarı küçültmek (bandwidth) de toplam uzunluğu küçültmek (optimal linear arrangement) de vertex cover'a göre FPT. Üstelik önce maksimum sürümü çözüldü ([Fellows ve arkadaşları, 2008](https://doi.org/10.1007/978-3-540-92182-0_28)), toplam sürümü yıllar sonra geldi ([Lokshtanov, 2015](https://arxiv.org/abs/1511.00310)).
+
+Yani maksimum hedef tek başına zorluk kanıtı sayılmaz. Her problem kendi yapısıyla incelenmeli.
+
+<h2 id="cozuculer">Pratikte: SAT ve geri izleme</h2>
+
+NP-complete bir problemi kolay bir probleme indirgemek beklenmez. Arkasında güçlü çözücüler olan ortak bir probleme indirgemek ise çoğu zaman işe yarar. 1-planerlik için 2025'te iki yaklaşım yayımlandı:
+
+- **OOPS**, 1-planerliği bir SAT örneğine çevirip modern SAT çözücüleriyle çözüyor. Çalışma, bazı graf ailelerinde 1-planer olmayan en küçük örnekleri bulmak için de bu çözücüyü kullanıyor ([Pupyrev, 2025](https://doi.org/10.4230/LIPIcs.GD.2025.14)).
+- **Fink ve arkadaşları** geri izlemeyi yeni dallanma ve eleme yöntemleriyle hızlandırıyor. En çok 50 köşeli düzlemsel olmayan North ve Rome graflarının %95'inden fazlasını, örnek başına üç saatlik sınırla çözüyorlar ([Fink ve arkadaşları, 2025](https://doi.org/10.4230/LIPIcs.GD.2025.4)). Aynı makaleye göre önceki çözücü makul sürede 30 köşeye kadar çıkabiliyordu.
+
+Alt bölümleme lemması sayesinde bu çözücüler k ≥ 2 için de kullanılabilir, ama G_k büyüdükçe örnekler zorlaşır. Böyle bir zincirin pratikte ne kadar ölçeklendiğini bu yazı için denemedim.
+
+<h2 id="gercek-ornekler">Gerçek örnekler neden kolay tarafta?</h2>
+
+Altı alanın çoğunda gerçek örnekler, problemin kolay olduğu dar bir sınıfa düşüyor:
+
+- **RNA:** veri tabanlarındaki yapıların cinsi düşük ([Bon ve arkadaşları, 2008](https://arxiv.org/abs/q-bio/0607032)).
+- **Dil:** ağaç bankalarındaki çözümlemelerin %95,8–99,8'i 1-Endpoint-Crossing ([Pitler ve arkadaşları, 2013](https://aclanthology.org/Q13-1002.pdf)).
+- **Moleküller:** dereceler düşük ve grafların neredeyse hepsi düzlemsel.
+- **Kelt düğümleri:** örgü alternating.
+
+Bu sınıflar çoğu zaman başka bir kısıtın yan ürünü. İncelenen dillerin çoğunda kesişimlerin azlığı, bağların kısa tutulmasıyla açıklanabiliyor ([Ferrer-i-Cancho ve Gómez-Rodríguez, 2016](https://arxiv.org/abs/1508.06451)). Kelt örgüsünde alternating yapı, alt-üst-alt kuralının kendisi. Bu örnekler NP-zor bir problemin çözüldüğünü göstermiyor, zor örneklerle pek karşılaşılmadığını gösteriyor.
+
+Graf tarafında benzer bir ölçüm yol ağları için var. ABD'nin TIGER/Line verisindeki yol ağlarının hiçbiri kesişimsiz değil, ama kesişim sayısı yaklaşık olarak √n ile orantılı ([Eppstein ve Goodrich, 2008](https://arxiv.org/abs/0808.3694)). Bu sayım yolların haritadaki çizimine ait, grafın kesişim sayısına değil. Devrelerde ya da beyin bağlantı ağlarında lcr'nin nasıl dağıldığı, aynı yöntemle sorulabilecek bir soru.
+
+<h2 id="acik-soru">Açık soru</h2>
+
+> k girdinin parçasıyken k-planerlik, yalnızca vertex cover sayısına göre FPT midir?
+
+Aralık 2026 itibarıyla bu soruyu cevaplayan bir çalışmaya rastlamadım. Bilinen sonuçlar iki yöne de işaret ediyor.
+
+**Zor olabilir.** Problem treedepth'e ve twin cover'a göre W[1]-zor. Ama ikisi de vertex cover'dan daha genel parametreler. Oradaki zorluk vertex cover'a taşınmaz.
+
+**Kolay olabilir.** Vertex cover küçükken graf az sayıda ikiz köşe sınıfından oluşur ve bu yapı tam sayılı programlamaya elverişlidir. Kesişim sayısı da böyle çözüldü. Bandwidth ile de yakın bir bağ var: GD 2025 makalesi yaklaşıklama sonucunu ağaçlardaki bandwidth üzerinden kanıtlıyor. Bandwidth, treedepth'e göre ağaçlarda bile W[1]-zor, ama vertex cover'a göre FPT. lcr aynı deseni izleyebilir. Bu bir işaret, kanıt değil.
+
+<h2 id="hazirlik">Nasıl hazırlandı?</h2>
+
+Yazı, Claude ile yaptığım uzun bir konuşmadan çıktı. Sorular ve alanlar arası karşılaştırma fikri benim, kaynak taramasında ve metnin hazırlanmasında Claude'dan yararlandım. Konuşmada geçen iddialar kaynaklarla karşılaştırıldı, tutmayanlar düzeltildi ya da çıkarıldı. Bir hata görürsen haber ver, düzelteyim.
+
+## Diğer kaynaklar
+
+Metinde bağlantısı olmayan kaynaklar ve kartlarda geçen sonuçlar:
+
+- C. Thomassen, The graph genus problem is NP-complete, J. Algorithms, 1989.
+- H. Djidjev, I. Vrťo, [Planar crossing numbers of graphs of bounded genus](https://public.lanl.gov/djidjev/papers/crossing-DCG.pdf), Discrete Comput. Geom., 2012.
+- A. de Mesmay, M. Schaefer, E. Sedgwick, [Link crossing number is NP-hard](https://arxiv.org/abs/1908.04073), 2019.
+- M. B. Thistlethwaite, [A spanning tree expansion of the Jones polynomial](https://doi.org/10.1016/0040-9383(87)90003-6), Topology, 1987.
+- J. L. Gross, T. W. Tucker, [A Celtic framework for knots and links](https://www.cs.columbia.edu/~gross/research/CeltFrameGT-DCG.pdf), 2011.
+- M. Bern, B. Hayes, The complexity of flat origami, SODA, 1996.
+- M. A. Bekos, M. Kaufmann, C. N. Raftopoulou, [On optimal 2- and 3-planar graphs](https://arxiv.org/abs/1703.06526), 2017.

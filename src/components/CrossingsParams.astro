@@ -1,0 +1,26 @@
+---
+import type { Locale } from '../i18n/ui';
+import { crossingsText } from '../i18n/crossings-post';
+import '../styles/crossings.css';
+
+const T = crossingsText[(Astro.currentLocale ?? 'en') as Locale].params;
+---
+
+<figure class="cx-params">
+  <div class="cx-scroll" tabindex="0" role="region" aria-label={T.caption}>
+    <table>
+      <caption>{T.caption}</caption>
+      <thead><tr><th scope="col">{T.parameter}</th><th scope="col">{T.result}</th><th scope="col">{T.detail}</th></tr></thead>
+      <tbody>
+        {T.rows.map((r) => (
+          <tr data-compare={r.compare ? '' : undefined}>
+            <th scope="row">{r.parameter}</th>
+            <td><span class="cx-verdict" data-verdict={r.verdict}>{T.verdicts[r.verdict]}</span></td>
+            <td>{r.detail}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <figcaption class="cx-foot">{T.legend}</figcaption>
+</figure>

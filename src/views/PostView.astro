@@ -3,14 +3,17 @@ import type { CollectionEntry } from 'astro:content';
 import { render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { t, localizePath, type Locale } from '../i18n/ui';
+import { getPosts, postSlug } from '../lib/content';
 
 interface Props { post: CollectionEntry<'posts'> }
 const locale = (Astro.currentLocale ?? 'en') as Locale;
 const { post } = Astro.props;
 const { Content } = await render(post);
+const others = await getPosts(locale === 'en' ? 'tr' : 'en');
+const translated = others.some((p) => postSlug(p) === postSlug(post));
 ---
 
-<BaseLayout title={post.data.title} description={post.data.description} type="article">
+<BaseLayout title={post.data.title} description={post.data.description} type="article" translated={translated}>
   <article>
     <h1>{post.data.title}</h1>
     <p class="muted">

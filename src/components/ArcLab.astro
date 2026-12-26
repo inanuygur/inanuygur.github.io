@@ -1,0 +1,233 @@
+---
+import type { Locale } from '../i18n/ui';
+import { arcText } from '../i18n/arc-lab';
+import '../styles/lab.css';
+
+const L = arcText[(Astro.currentLocale ?? 'en') as Locale];
+---
+
+<section class="klab hud alab" data-alab aria-label={L.label}>
+  <div class="klab-presets">
+    {Object.entries(L.presets).map(([id, label]) => <button type="button" class="pill" data-preset={id}>{label}</button>)}
+    <button type="button" class="pill klab-reseed" data-clear>{L.clear}</button>
+  </div>
+
+  <div class="alab-plot" data-plot>
+    <svg class="alab-svg" viewBox="0 0 1000 360" role="group" aria-label={L.drawing}>
+      <path class="alab-backbone" data-backbone></path>
+      <g data-arcs></g>
+      <g data-bases></g>
+    </svg>
+  </div>
+
+  <ul class="klab-legend" aria-label={L.legend}>
+    <li><i class="k-line alab-key-cross"></i>{L.crossing}</li>
+    <li><i class="k-line"></i>{L.nested}</li>
+  </ul>
+  <p class="klab-note alab-hint" data-hint aria-live="polite">{L.hint}</p>
+  <p class="alab-status" data-status role="status"></p>
+
+  <dl class="klab-tiles">
+    <div><dt>{L.pairs}</dt><dd class="klab-value" data-tile="pairs"></dd></div>
+    <div><dt>{L.crossings}</dt><dd class="klab-value" data-tile="crossings"></dd></div>
+    <div><dt>{L.loops}</dt><dd class="klab-value" data-tile="loops"></dd></div>
+    <div><dt>{L.genus}</dt><dd class="klab-value" data-tile="genus"></dd><dd class="klab-note">{L.genusNote}</dd></div>
+  </dl>
+
+  <p class="klab-note">{L.explain}</p>
+  <noscript><p>{L.noscript}</p></noscript>
+</section>
+
+<script>
+  import { RNAS, arcCrossings, arcGenus, sequence, type Arc, type RnaId } from '../lib/planar';
+  import { arcText } from '../i18n/arc-lab';
+
+  const L = arcText[document.documentElement.lang === 'tr' ? 'tr' : 'en'];
+
+  const WIDTH = 1000;
+  const PAD = 24;
+  const BASELINE = 330;
+  const MAX_RISE = BASELINE - 16;
+  const ASPECT = 0.95;
+  const MIN_SPAN = 4;
+  const PAIRS = new Set(['AU', 'UA', 'GC', 'CG', 'GU', 'UG']);
+  const SVG = 'http://www.w3.org/2000/svg';
+
+  function setup(root: HTMLElement) {
+    const $ = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+    const svg = $<SVGSVGElement>('.alab-svg');
+    const arcLayer = $<SVGGElement>('[data-arcs]');
+    const baseLayer = $<SVGGElement>('[data-bases]');
+    const hint = $<HTMLElement>('[data-hint]');
+    const presets = root.querySelectorAll<HTMLButtonElement>('[data-preset]');
+
+    let arcs: Arc[] = [];
+    let letters: string[] = [];
+    let bases: SVGGElement[] = [];
+    let selected: number | null = null;
+    let current = 0;
+    let preset: RnaId | null = 'long';
+
+    const spacing = () => (WIDTH - 2 * PAD) / (letters.length - 1);
+    const x = (i: number) => PAD + i * spacing();
+    const radius = () => Math.min(12, spacing() * 0.4);
+    const partnerOf = (i: number) => {
+      const arc = arcs.find((a) => a.includes(i));
+      return arc && (arc[0] === i ? arc[1] : arc[0]);
+    };
+
+    function load(id: RnaId) {
+      preset = id;
+      arcs = RNAS[id].arcs.map(([i, j]): Arc => [i, j]);
+      letters = sequence(RNAS[id]);
+      selected = null;
+      current = 0;
+      build();
+      hint.textContent = L.hint;
+      render();
+    }
+
+    function build() {
+      const r = radius();
+      $<SVGPathElement>('[data-backbone]').setAttribute('d', `M${x(0)} ${BASELINE}H${x(letters.length - 1)}`);
+      bases = letters.map((_, i) => {
+        const g = document.createElementNS(SVG, 'g');
+        g.setAttribute('class', 'alab-base');
+        g.setAttribute('role', 'button');
+        g.dataset.i = String(i);
+        g.innerHTML =
+          `<circle class="alab-hit" cx="${x(i)}" cy="${BASELINE}" r="${spacing() / 2}"/>` +
+          `<circle class="alab-dot" cx="${x(i)}" cy="${BASELINE}" r="${r}"/>` +
+          `<text x="${x(i)}" y="${BASELINE}" dy="0.35em" text-anchor="middle"></text>`;
+        return g;
+      });
+      baseLayer.replaceChildren(...bases);
+    }
+
+    function render() {
+      const { count, crossed } = arcCrossings(arcs);
+      const { genus, loops } = arcGenus(arcs);
+      // One ratio for all arcs: similar half-ellipses cross exactly when their base pairs do.
+      const aspect = Math.min(ASPECT, MAX_RISE / Math.max(0, ...arcs.map(([i, j]) => (x(j) - x(i)) / 2)));
+      arcLayer.innerHTML = arcs.map(([i, j], k) => {
+        const rx = (x(j) - x(i)) / 2;
+        const d = `M${x(i)} ${BASELINE}A${rx} ${rx * aspect} 0 0 1 ${x(j)} ${BASELINE}`;
+        return `<g class="alab-arc${crossed[k] ? ' alab-crossed' : ''}" data-k="${k}"><path class="alab-arc-hit" d="${d}"/><path class="alab-arc-line" d="${d}"/></g>`;
+      }).join('');
+      bases.forEach((g, i) => {
+        const partner = partnerOf(i);
+        g.querySelector('text')!.textContent = letters[i];
+        g.classList.toggle('alab-paired', partner !== undefined);
+        g.classList.toggle('alab-selected', selected === i);
+        g.setAttribute('aria-pressed', String(selected === i));
+        g.setAttribute('aria-label', L.base(i + 1, letters[i], partner === undefined ? undefined : partner + 1));
+        g.setAttribute('tabindex', i === current ? '0' : '-1');
+      });
+      presets.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === preset)));
+      for (const [name, value] of Object.entries({ pairs: arcs.length, crossings: count, loops, genus }))
+        $(`[data-tile="${name}"]`).textContent = String(value);
+      const status = !arcs.length ? L.empty : genus === 0 ? L.planar : genus === 1 ? L.one(count) : L.higher(count, genus);
+      const out = $<HTMLElement>('[data-status]');
+      if (out.textContent !== status) out.textContent = status;
+    }
+
+    function remove(k: number) {
+      arcs.splice(k, 1);
+      preset = null;
+      selected = null;
+      hint.textContent = L.hint;
+      render();
+    }
+
+    function act(i: number) {
+      current = i;
+      const paired = arcs.findIndex((a) => a.includes(i));
+      if (paired >= 0) return remove(paired);
+      if (selected === null || selected === i) {
+        selected = selected === i ? null : i;
+        hint.textContent = selected === null ? L.hint : L.selected(i + 1);
+      } else if (Math.abs(i - selected) < MIN_SPAN) {
+        hint.textContent = L.tooClose;
+      } else {
+        const [a, b] = i < selected ? [i, selected] : [selected, i];
+        if (!PAIRS.has(letters[a] + letters[b])) [letters[a], letters[b]] = ['G', 'C'];
+        arcs.push([a, b]);
+        preset = null;
+        selected = null;
+        hint.textContent = L.hint;
+      }
+      render();
+    }
+
+    const baseAt = (target: EventTarget | null) => (target as Element).closest<SVGGElement>('.alab-base');
+
+    svg.addEventListener('click', (e) => {
+      const base = baseAt(e.target);
+      if (base) return act(Number(base.dataset.i));
+      const arc = (e.target as Element).closest<SVGGElement>('.alab-arc');
+      if (arc) remove(Number(arc.dataset.k));
+    });
+    svg.addEventListener('keydown', (e) => {
+      const base = baseAt(e.target);
+      if (!base) return;
+      const i = Number(base.dataset.i);
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        act(i);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        current = Math.max(0, Math.min(letters.length - 1, i + (e.key === 'ArrowLeft' ? -1 : 1)));
+        render();
+        bases[current].focus();
+      } else if (e.key === 'Escape') {
+        selected = null;
+        hint.textContent = L.hint;
+        render();
+      }
+    });
+    svg.addEventListener('focusin', (e) => {
+      const base = baseAt(e.target);
+      if (!base) return;
+      current = Number(base.dataset.i);
+      bases.forEach((g, i) => g.setAttribute('tabindex', i === current ? '0' : '-1'));
+    });
+    presets.forEach((button) => button.addEventListener('click', () => load(button.dataset.preset as RnaId)));
+    $('[data-clear]').addEventListener('click', () => {
+      arcs = [];
+      preset = null;
+      selected = null;
+      hint.textContent = L.hint;
+      render();
+    });
+
+    const plot = $<HTMLElement>('[data-plot]');
+    new ResizeObserver(() => svg.classList.toggle('alab-small', plot.clientWidth < 480)).observe(plot);
+    load('long');
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-alab]').forEach(setup);
+</script>
+
+<style is:global>
+  .alab .pill[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+  .alab-svg { display: block; width: 100%; height: auto; margin-bottom: 0.6rem; }
+  .alab-backbone { fill: none; stroke: var(--faint); stroke-width: 2; }
+  .alab-arc { color: var(--accent); cursor: pointer; }
+  .alab-crossed { color: var(--k-measure); }
+  .alab-arc-line { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .alab-arc-hit { fill: none; stroke: transparent; stroke-width: 12; pointer-events: stroke; }
+  .alab-arc:hover .alab-arc-line { stroke-width: 4; }
+  .alab-base { cursor: pointer; outline: none; }
+  .alab-hit { fill: transparent; }
+  .alab-dot { fill: var(--bg); stroke: var(--faint); stroke-width: 1.5; }
+  .alab-paired .alab-dot { fill: var(--surface-2); stroke: var(--text); }
+  .alab-base text { fill: var(--text); font-family: var(--mono); font-size: 13px; font-weight: 600; user-select: none; }
+  .alab-base:hover .alab-dot { stroke: var(--accent); stroke-width: 2.5; }
+  .alab-selected .alab-dot { fill: var(--focus); stroke: var(--focus); }
+  .alab-selected text { fill: var(--bg); }
+  .alab-base:focus-visible .alab-dot { stroke: var(--focus); stroke-width: 4; }
+  .alab-small text { display: none; }
+  .k-line.alab-key-cross { background: var(--k-measure); }
+  .klab .alab-hint { min-height: 2.8em; }
+  .alab-status { margin: 0.4rem 0 1rem; font-weight: 500; color: var(--text); }
+</style>

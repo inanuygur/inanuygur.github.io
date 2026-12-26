@@ -1,0 +1,236 @@
+---
+import type { Locale } from '../i18n/ui';
+import { planarText } from '../i18n/planar-lab';
+import '../styles/lab.css';
+
+const L = planarText[(Astro.currentLocale ?? 'en') as Locale];
+---
+
+<section class="klab hud plab" data-plab aria-label={L.label}>
+  <div class="klab-presets plab-presets" role="group" aria-label={L.presetsLabel}>
+    {Object.entries(L.presets).map(([id, label]) => <button type="button" class="pill" data-preset={id} aria-pressed="false">{label}</button>)}
+    <button type="button" class="pill klab-reseed" data-reset>{L.reset}</button>
+  </div>
+
+  <figure class="plab-figure">
+    <svg class="plab-svg" viewBox="0 0 520 520" role="group">
+      <g data-back></g>
+      <g data-front></g>
+    </svg>
+    <ul class="klab-legend plab-legend" aria-label={L.legend}>
+      <li><i class="plab-key"></i>{L.plain}</li>
+      <li><i class="plab-key plab-key-crossed"></i>{L.crossed}</li>
+      <li><i class="plab-key plab-key-most"></i>{L.most}</li>
+      <li><i class="plab-key-dot"></i>{L.point}</li>
+    </ul>
+  </figure>
+
+  <div class="plab-side">
+    <dl class="klab-tiles plab-tiles">
+      <div><dt>{L.size}</dt><dd class="klab-value" data-tile="size"></dd></div>
+      <div><dt data-bound></dt><dd class="klab-value" data-tile="bound"></dd><dd class="klab-note" data-note="bound"></dd></div>
+      <div><dt>{L.total}</dt><dd class="klab-value" data-tile="total"></dd><dd class="klab-note" data-note="total"></dd><dd class="klab-verdict" data-check="total"></dd></div>
+      <div><dt>{L.worst}</dt><dd class="klab-value" data-tile="worst"></dd><dd class="klab-note" data-note="worst"></dd><dd class="klab-verdict" data-check="worst"></dd></div>
+    </dl>
+    <p class="plab-status" data-status role="status"></p>
+    <p class="klab-note">{L.hint}</p>
+  </div>
+  <noscript><p>{L.noscript}</p></noscript>
+</section>
+
+<script>
+  import { GRAPHS, crossings, onePlanarBound, planarBound, type Edge, type GraphId, type GraphPreset, type Vec } from '../lib/planar';
+  import { planarText } from '../i18n/planar-lab';
+
+  const L = planarText[document.documentElement.lang === 'tr' ? 'tr' : 'en'];
+  const NS = 'http://www.w3.org/2000/svg';
+  const SIZE = 520;
+  const STEPS: Record<string, Vec> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  const TOUCHING = 0.012;
+
+  const clamp = (v: number) => Math.min(0.95, Math.max(0.05, v));
+  const px = (v: number) => (v * SIZE).toFixed(1);
+
+  function distance([x, y]: Vec, [ax, ay]: Vec, [bx, by]: Vec) {
+    const [dx, dy] = [bx - ax, by - ay];
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(x - ax - t * dx, y - ay - t * dy);
+  }
+
+  // crossings() counts only proper crossings, so a vertex lying on an edge could show fewer than cr.
+  const isImproper = (nodes: Vec[], edges: Edge[]) =>
+    nodes.some((p, i) =>
+      nodes.some((q, j) => j > i && Math.hypot(p[0] - q[0], p[1] - q[1]) < TOUCHING) ||
+      edges.some(([a, b]) => a !== i && b !== i && distance(p, nodes[a], nodes[b]) < TOUCHING));
+
+  function setup(root: HTMLElement) {
+    const $ = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+    const svg = $<SVGSVGElement>('.plab-svg');
+    const back = $<SVGGElement>('[data-back]');
+    const front = $<SVGGElement>('[data-front]');
+    const status = $<HTMLElement>('[data-status]');
+
+    let id: GraphId = 'prism';
+    let graph: GraphPreset = GRAPHS[id];
+    let nodes: Vec[] = [];
+    let dots: SVGGElement[] = [];
+    let frame = 0;
+
+    function schedule() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(render);
+    }
+
+    function load(next: GraphId) {
+      id = next;
+      graph = GRAPHS[id];
+      nodes = graph.nodes.map(([x, y]) => [x, y]);
+      dots = nodes.map((_, i) => createVertex(i));
+      front.replaceChildren(...dots);
+      svg.setAttribute('aria-label', L.drawing(L.presets[id]));
+      root.querySelectorAll<HTMLElement>('[data-preset]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.preset === id));
+      });
+      render();
+    }
+
+    function move(i: number, x: number, y: number) {
+      nodes[i] = [clamp(x), clamp(y)];
+      schedule();
+    }
+
+    function createVertex(i: number): SVGGElement {
+      const node = document.createElementNS(NS, 'g');
+      node.setAttribute('class', 'plab-vertex');
+      node.setAttribute('role', 'button');
+      node.setAttribute('tabindex', '0');
+      node.innerHTML = `<circle class="plab-hit" r="30"/><circle class="plab-body" r="12"/>`;
+      let grab: Vec | null = null;
+      const pointer = (e: PointerEvent): Vec => {
+        const box = svg.getBoundingClientRect();
+        return [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height];
+      };
+      node.addEventListener('pointerdown', (e) => {
+        if (e.button) return;
+        node.setPointerCapture(e.pointerId);
+        const [x, y] = pointer(e);
+        grab = [nodes[i][0] - x, nodes[i][1] - y];
+      });
+      node.addEventListener('pointermove', (e) => {
+        if (!grab) return;
+        const [x, y] = pointer(e);
+        move(i, x + grab[0], y + grab[1]);
+      });
+      node.addEventListener('lostpointercapture', () => { grab = null; });
+      // iOS Safari ignores touch-action on elements inside an SVG.
+      node.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
+      node.addEventListener('keydown', (e) => {
+        const step = STEPS[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const d = e.shiftKey ? 0.005 : 0.02;
+        move(i, nodes[i][0] + step[0] * d, nodes[i][1] + step[1] * d);
+      });
+      return node;
+    }
+
+    function render() {
+      const { edges, bipartite, cr, lcr, lcrAtLeast } = graph;
+      const { list, perEdge } = crossings(nodes, edges);
+      const total = list.length;
+      const worst = Math.max(0, ...perEdge);
+      const improper = isImproper(nodes, edges);
+      const rank = (i: number) => (!perEdge[i] ? 0 : perEdge[i] === worst ? 2 : 1);
+
+      back.innerHTML =
+        edges.map((_, i) => i).sort((a, b) => rank(a) - rank(b)).map((i) => {
+          const [a, b] = edges[i];
+          return `<path class="plab-edge" data-rank="${rank(i)}" d="M${px(nodes[a][0])} ${px(nodes[a][1])}L${px(nodes[b][0])} ${px(nodes[b][1])}"/>`;
+        }).join('') +
+        list.map(({ at }) => `<circle class="plab-cross" cx="${px(at[0])}" cy="${px(at[1])}" r="4.5"/>`).join('');
+
+      nodes.forEach(([x, y], i) => {
+        dots[i].setAttribute('transform', `translate(${px(x)} ${px(y)})`);
+        dots[i].setAttribute('aria-label', `${L.vertex(i + 1, Math.round(x * 100), Math.round(y * 100))}. ${L.vertexKeys}`);
+      });
+
+      const set = (sel: string, text: string) => {
+        const el = $(sel);
+        if (el.textContent !== text) el.textContent = text;
+      };
+      const n = nodes.length;
+      const m = edges.length;
+      const formula = bipartite ? '2n − 4' : '3n − 6';
+      const bound = planarBound(n, bipartite);
+      set('[data-tile="size"]', `n = ${n}, m = ${m}`);
+      set('[data-bound]', L.edgeBound(formula));
+      set('[data-tile="bound"]', `${m} ${m > bound ? '>' : '≤'} ${bound}`);
+      set('[data-note="bound"]', [
+        bipartite ? L.triangleFree : '',
+        m > bound ? L.notPlanar : L.boundOnly,
+        m > onePlanarBound(n) ? L.notOnePlanar(onePlanarBound(n)) : '',
+      ].filter(Boolean).join(' '));
+      set('[data-tile="total"]', String(total));
+      set('[data-note="total"]', L.totalNote(cr));
+      set('[data-tile="worst"]', String(worst));
+      set('[data-note="worst"]', lcrAtLeast ? L.worstAtLeast(lcr) : L.worstNote(lcr));
+
+      const verdict = (name: string, value: number, best: number, lowerOnly = false) => {
+        const ok = !improper && !lowerOnly && value === best;
+        $<HTMLElement>(`[data-check="${name}"]`).dataset.verdict = ok ? 'ok' : '';
+        set(`[data-check="${name}"]`, improper ? L.improper : lowerOnly ? L.lowerOnly : ok ? L.reached : L.above(value - best));
+      };
+      verdict('total', total, cr);
+      verdict('worst', worst, lcr, lcrAtLeast);
+
+      set('[data-status]', improper ? L.statusImproper
+        : !total ? L.statusNone
+        : worst === 1 ? L.statusOne(total)
+        : L.statusMany(total, worst, perEdge.filter((c) => c === worst).length));
+    }
+
+    root.querySelectorAll<HTMLElement>('[data-preset]').forEach((button) => {
+      button.addEventListener('click', () => load(button.dataset.preset as GraphId));
+    });
+    $('[data-reset]').addEventListener('click', () => load(id));
+    load(id);
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-plab]').forEach(setup);
+</script>
+
+<style is:global>
+  /* lab.css may be bundled after this block, so overrides of its rules need the extra .plab. */
+  .plab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.3rem 2.2rem; align-items: start; }
+  .plab > * { min-width: 0; }
+  .plab .plab-presets { margin: 0; }
+  .plab .plab-presets .pill[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); }
+  .plab .plab-figure { width: 100%; max-width: 520px; margin: 0 auto; }
+  .plab-svg { display: block; width: 100%; height: auto; aspect-ratio: 1; margin-bottom: 0.7rem; }
+  .plab-edge { fill: none; stroke: var(--faint); stroke-width: 2; stroke-linecap: round; }
+  .plab-edge[data-rank='1'] { stroke: var(--k-measure); stroke-width: 2.5; }
+  .plab-edge[data-rank='2'] { stroke: var(--accent); stroke-width: 6; }
+  .plab-cross { fill: var(--text); }
+  .plab-vertex { cursor: grab; touch-action: none; outline: none; }
+  .plab-vertex:active { cursor: grabbing; }
+  .plab-hit { fill: transparent; }
+  .plab-body { fill: var(--text); stroke: var(--bg); stroke-width: 3; }
+  .plab-vertex:focus-visible .plab-body { stroke: var(--focus); stroke-width: 5; }
+  .plab-key { display: inline-block; width: 16px; height: 2px; background: var(--faint); }
+  .plab-key-crossed { background: var(--k-measure); }
+  .plab-key-most { height: 5px; background: var(--accent); }
+  .plab-key-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--text); }
+  .plab-side { display: grid; gap: 1rem; align-content: start; }
+  .plab .plab-status { min-height: 2.9em; margin: 0; padding-top: 0.9rem; color: var(--text); border-top: 1px solid var(--border); }
+  .plab .plab-side .klab-note { margin: 0; }
+  .plab .plab-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; margin: 0; }
+  .plab .plab-tiles > div { white-space: normal; }
+  @media (max-width: 374px) {
+    .plab .plab-tiles { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (min-width: 760px) {
+    .plab { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+    .plab .plab-presets { grid-column: 1 / -1; }
+    .plab .plab-tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  }
+</style>

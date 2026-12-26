@@ -2,12 +2,13 @@
 import { t, stripLocale, localizePath, type Locale } from '../i18n/ui';
 import { loadCV } from '../lib/cv';
 
-interface Props { locale: Locale }
-const { locale } = Astro.props;
+interface Props { locale: Locale; translated?: boolean }
+const { locale, translated = true } = Astro.props;
 const cv = loadCV();
 const current = stripLocale(Astro.url.pathname).replace(/\/$/, '') || '/';
 const other: Locale = locale === 'en' ? 'tr' : 'en';
-const switchHref = localizePath(other, stripLocale(Astro.url.pathname));
+// Only posts can lack a translation, so the switch falls back to the other blog index.
+const switchHref = localizePath(other, translated ? stripLocale(Astro.url.pathname) : '/blog/');
 const nav = [
   { path: '/projects', label: t(locale, 'nav.projects') },
   { path: '/research', label: t(locale, 'nav.research') },

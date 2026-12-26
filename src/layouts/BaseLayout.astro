@@ -12,10 +12,12 @@ interface Props {
   description?: string;
   type?: 'website' | 'article';
   wide?: boolean;
+  /** False when the page exists in this language only. */
+  translated?: boolean;
 }
 
 const locale = (Astro.currentLocale ?? 'en') as Locale;
-const { title, description = t(locale, 'site.description'), type = 'website', wide = false } = Astro.props;
+const { title, description = t(locale, 'site.description'), type = 'website', wide = false, translated = true } = Astro.props;
 const siteName = t(locale, 'site.title');
 const fullTitle = title ? `${title} | ${siteName}` : siteName;
 const basePath = stripLocale(Astro.url.pathname);
@@ -35,8 +37,8 @@ const ogLocale = locale === 'tr' ? 'tr_TR' : 'en_US';
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical.href} />
-    {alternates.map((a) => <link rel="alternate" hreflang={a.locale} href={a.href} />)}
-    <link rel="alternate" hreflang="x-default" href={alternates[0].href} />
+    {translated && alternates.map((a) => <link rel="alternate" hreflang={a.locale} href={a.href} />)}
+    {translated && <link rel="alternate" hreflang="x-default" href={alternates[0].href} />}
     <link rel="alternate" type="application/rss+xml" title={siteName} href={localizePath(locale, '/rss.xml')} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
@@ -57,7 +59,7 @@ const ogLocale = locale === 'tr' ? 'tr_TR' : 'en_US';
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <Header locale={locale} />
+    <Header locale={locale} translated={translated} />
     <main id="main" class:list={["container", { wide }]}>
       <slot />
     </main>
